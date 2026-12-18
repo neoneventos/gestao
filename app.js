@@ -90,13 +90,15 @@ async function entrar() {
   if (!sessionStorage.getItem('neon-login-' + email)) { sessionStorage.setItem('neon-login-' + email, '1'); registrar('config', 'Entrou no sistema', S.me.nome); }
   montarShell(); render();
 }
-F.onAuthStateChanged(auth, u => { S.user = u; S.me = null; S.alunos = null; S.usuarios = null; S.audit = null; u ? entrar() : telaLogin(); });
+F.onAuthStateChanged(auth, u => { S.user = u; S.me = null; S.alunos = null; S.ret = null; S.retValores = null; S.usuarios = null; S.audit = null; u ? entrar() : telaLogin(); });
 
 /* ---------- shell ---------- */
-const IC = { painel: '<path d="M3 13h8V3H3zM13 21h8v-8h-8zM3 21h8v-6H3zM13 11h8V3h-8z"/>', eventos: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', tarefas: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', cronograma: '<path d="M3 6h10M7 12h12M5 18h8"/>', pendencias: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', inscricoes: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', financeiro: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', alunos: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', auditoria: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' };
+const IC = { retencao: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>', painel: '<path d="M3 13h8V3H3zM13 21h8v-8h-8zM3 21h8v-6H3zM13 11h8V3h-8z"/>', eventos: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', tarefas: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', cronograma: '<path d="M3 6h10M7 12h12M5 18h8"/>', pendencias: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', inscricoes: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', financeiro: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', alunos: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', auditoria: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' };
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
-const PAGES = [['Visão geral', [['painel', 'Painel']]], ['Gestão de eventos', [['eventos', 'Eventos', 1], ['tarefas', 'Tarefas', 1], ['cronograma', 'Cronograma', 1], ['inscricoes', 'Inscrições', 1], ['financeiro', 'Financeiro', 1]]], ['Gestão administrativa', [['alunos', 'Alunos e turmas']]], ['Sistema', [['auditoria', 'Registro de ações'], ['config', 'Configurações']]]];
-const PRONTOS = ['painel', 'alunos', 'auditoria', 'config'];
+const PAGES = [['Visão geral', [['painel', 'Painel']]], ['Gestão de eventos', [['eventos', 'Eventos', 1], ['tarefas', 'Tarefas', 1], ['cronograma', 'Cronograma', 1], ['inscricoes', 'Inscrições', 1], ['financeiro', 'Financeiro', 1]]], ['Gestão administrativa', [['alunos', 'Alunos e turmas'], ['retencao', 'Retenção 2026']]], ['Sistema', [['auditoria', 'Registro de ações'], ['config', 'Configurações']]]];
+const PRONTOS = ['painel', 'alunos', 'retencao', 'auditoria', 'config'];
+const PAGEMOD = { retencao: 'alunos' };
+const canPage = p => can(PAGEMOD[p] || p);
 function montarShell() {
   document.body.innerHTML = `<div class="app"><aside class="side"><div class="brand"><div><img src="logo-neon.png" alt="Neon"><div class="sys">Gestão Neon</div></div></div><div class="snav" id="snav"></div><div class="sfoot">Versão 1 · dados reais</div></aside>
   <div><div class="top"><div class="crumb" id="crumb"></div><div style="margin-left:auto"></div>
@@ -109,18 +111,18 @@ function montarShell() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharGaveta(); });
 }
 function side() {
-  $('#snav').innerHTML = PAGES.map(([g, it]) => [g, it.filter(i => can(i[0]))]).filter(x => x[1].length).map(([g, it]) => `<div class="sgrp">${g}</div>` + it.map(([k, l, breve]) => `<button class="sl ${S.page === k ? 'on' : ''}" data-p="${k}" ${breve ? 'disabled style="opacity:.5;cursor:default"' : ''}>${ico(k)}<span>${l}</span>${breve ? '<span class="bdg" style="background:#3A3F7A">em breve</span>' : ''}</button>`).join('')).join('');
+  $('#snav').innerHTML = PAGES.map(([g, it]) => [g, it.filter(i => canPage(i[0]))]).filter(x => x[1].length).map(([g, it]) => `<div class="sgrp">${g}</div>` + it.map(([k, l, breve]) => `<button class="sl ${S.page === k ? 'on' : ''}" data-p="${k}" ${breve ? 'disabled style="opacity:.5;cursor:default"' : ''}>${ico(k)}<span>${l}</span>${breve ? '<span class="bdg" style="background:#3A3F7A">em breve</span>' : ''}</button>`).join('')).join('');
   document.querySelectorAll('[data-p]').forEach(b => { if (!b.disabled) b.onclick = () => { S.page = b.dataset.p; S.sub = 'visao'; render(); window.scrollTo(0, 0); }; });
-  const n = { painel: 'Painel', alunos: 'Alunos e turmas', auditoria: 'Registro de ações', config: 'Configurações' };
+  const n = { painel: 'Painel', alunos: 'Alunos e turmas', retencao: 'Retenção 2026', auditoria: 'Registro de ações', config: 'Configurações' };
   $('#crumb').innerHTML = `Neon Gestão › <b>${n[S.page]}</b>`;
 }
 const M = () => $('#main');
 const header = (t, sub, act) => `<div class="ph"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="act">${act || ''}</div></div>`;
 const carregando = () => { M().innerHTML = '<div class="empty" style="padding:60px">Carregando…</div>'; };
 function render() {
-  if (!PRONTOS.includes(S.page) || !can(S.page)) S.page = PRONTOS.find(p => can(p)) || 'painel';
+  if (!PRONTOS.includes(S.page) || !canPage(S.page)) S.page = PRONTOS.find(p => canPage(p)) || 'painel';
   side();
-  ({ painel, alunos, auditoria, config })[S.page]();
+  ({ painel, alunos, retencao, auditoria, config })[S.page]();
 }
 
 /* ---------- dados ---------- */
@@ -151,7 +153,7 @@ const cursosAt = a => (a.cursos || []).filter(c => c.status === 'ativa');
 const COR = ['#4F46E5', '#EC4899', '#0EA5E9', '#F59E0B', '#10B981', '#8B5CF6', '#F97316', '#64748B', '#14B8A6', '#C0262D'];
 const corCurso = (() => { const m = {}; let i = 0; return c => m[c] || (m[c] = COR[i++ % COR.length]); })();
 const pillStatus = s => `<span class="pill ${s === 'ativa' ? 'p-ok' : s === 'trancada' ? 'p-warn' : ''}">${s === 'ativa' ? 'Ativa' : s === 'trancada' ? 'Trancada' : esc(s)}</span>`;
-function barras(obj, cor) { const e = Object.entries(obj).sort((a, b) => b[1] - a[1]); const mx = Math.max(1, ...e.map(x => x[1])); return e.map(([k, v]) => `<div class="hbar"><span class="nm">${esc(k)}</span><div class="b"><i style="width:${v / mx * 100}%;background:${cor ? cor(k) : 'var(--brand)'}"></i></div><span class="v">${v}</span></div>`).join(''); }
+function barras(obj, cor, manterOrdem) { const e = manterOrdem ? Object.entries(obj) : Object.entries(obj).sort((a, b) => b[1] - a[1]); const mx = Math.max(1, ...e.map(x => x[1])); return e.map(([k, v]) => `<div class="hbar"><span class="nm">${esc(k)}</span><div class="b"><i style="width:${v / mx * 100}%;background:${cor ? cor(k) : 'var(--brand)'}"></i></div><span class="v">${v}</span></div>`).join(''); }
 function donut(parts, size) {
   const tot = parts.reduce((t, p) => t + p[1], 0) || 1; let a = -Math.PI / 2; const r = size / 2 - 8, cx = size / 2, cy = size / 2;
   const segs = parts.map(([l, v, c]) => { const a2 = a + 2 * Math.PI * v / tot; const lg = a2 - a > Math.PI ? 1 : 0; const d = v ? `<path d="M${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)} A${r} ${r} 0 ${lg} 1 ${cx + r * Math.cos(a2 - 0.0001)} ${cy + r * Math.sin(a2 - 0.0001)}" stroke="${c}" stroke-width="14" fill="none"/>` : ''; a = a2; return d; }).join('');
@@ -252,6 +254,71 @@ function gavetaAluno(id) {
   DR.classList.add('open'); $('#scrim').classList.add('open'); $('#dx').onclick = fecharGaveta; $('#dc').onclick = fecharGaveta;
 }
 function fecharGaveta() { const d = $('#drawer'), s = $('#scrim'); if (d) d.classList.remove('open'); if (s) s.classList.remove('open'); }
+
+/* ---------- Retenção 2026 (planilha da Secretaria) ---------- */
+const CAT = { feito: ['Contato feito', '#0E8A5F'], aguardando: ['Aguardando retorno', '#F59E0B'], risco: ['Risco de saída', '#EA580C'], saiu: ['Saíram', '#C0262D'], sem_contato: ['Sem contato registrado', '#94A3B8'], nao_precisa: ['Não precisa / recém-chegado', '#CBD5E1'] };
+const brl = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+async function carregarRetencao(forcar) {
+  if (S.ret && !forcar) return;
+  const [d, st] = await Promise.all([F.getDoc(F.doc(db, 'retencao', 'dados')), F.getDoc(F.doc(db, 'retencao', 'status'))]);
+  S.ret = d.exists() ? d.data() : { linhas: [] }; S.retStatus = st.exists() ? st.data() : null; S.retValores = null;
+  if (can('financeiro')) { try { const v = await F.getDoc(F.doc(db, 'retencao', 'valores')); S.retValores = v.exists() ? v.data().valores || {} : null; } catch (e) { S.retValores = null; } }
+}
+async function retencao() {
+  carregando(); try { await carregarRetencao(); await carregarAlunos(); } catch (e) { return erro(e); }
+  S.rf = S.rf || { sem: 2, lista: 'risco', q: '' }; const f = S.rf;
+  const todas = S.ret.linhas || [];
+  if (!todas.length) { M().innerHTML = header('Retenção 2026', 'Planilha "Lista de Alunos - Retenção 2026" da Secretaria') + '<div class="pn empty">A planilha ainda não foi lida. Confira a leitura no Apps Script.</div>'; return; }
+  const L = todas.filter(l => !f.sem || l.sem === f.sem); const V = S.retValores;
+  const n = k => L.filter(l => l.categoria === k).length; const pc = (a, b) => b ? Math.round(100 * a / b) : 0;
+  const notas = L.map(l => l.nota).filter(x => x != null); const media = notas.length ? (notas.reduce((t, x) => t + x, 0) / notas.length) : null;
+  const prom = notas.filter(x => x >= 9).length, neut = notas.filter(x => x >= 7 && x < 9).length, detr = notas.filter(x => x < 7).length; const nps = notas.length ? Math.round(100 * (prom - detr) / notas.length) : null;
+  const soma = cat => V ? L.filter(l => !cat || l.categoria === cat).reduce((t, l) => t + (V[l.id] || 0), 0) : 0;
+  // por professor
+  const P = {}; L.forEach(l => (l.professores.length ? l.professores : ['(sem professor)']).forEach(p => { const x = P[p] = P[p] || { n: 0, feito: 0, ag: 0, risco: 0, saiu: 0, notas: [] }; x.n++; if (l.categoria === 'feito') x.feito++; if (l.categoria === 'aguardando') x.ag++; if (l.categoria === 'risco') x.risco++; if (l.categoria === 'saiu') x.saiu++; if (l.nota != null) x.notas.push(l.nota); }));
+  // comparativo
+  const resumo = s => { const X = todas.filter(l => l.sem === s); const nt = X.map(l => l.nota).filter(x => x != null); return { n: X.length, feito: pc(X.filter(l => l.categoria === 'feito').length, X.length), media: nt.length ? (nt.reduce((t, x) => t + x, 0) / nt.length).toFixed(1).replace('.', ',') : '—', prom: pc(nt.filter(x => x >= 9).length, nt.length), saiu: X.filter(l => l.categoria === 'saiu').length, ag: X.filter(l => l.categoria === 'aguardando').length }; };
+  const r1 = resumo(1), r2 = resumo(2);
+  // cruzamento com o Emusys (lista do 2º semestre)
+  const nomes2 = new Set(todas.filter(l => l.sem === 2).map(l => norm(l.nome)));
+  const fora = (S.alunos || []).filter(a => a.status === 'ativa' && !nomes2.has(norm(a.nome)));
+  const LISTAS = [['risco', 'Risco de saída', L.filter(l => l.categoria === 'risco')], ['aguardando', 'Aguardando retorno', L.filter(l => l.categoria === 'aguardando')], ['sem_contato', 'Sem contato', L.filter(l => l.categoria === 'sem_contato')], ['saiu', 'Saíram', L.filter(l => l.categoria === 'saiu')], ['notas', 'Notas até 8', L.filter(l => l.nota != null && l.nota <= 8)], ['fora', 'Ativos fora da lista', null]];
+  const q = norm(f.q); const lista = LISTAS.find(x => x[0] === f.lista) || LISTAS[0];
+  let tabela;
+  if (lista[0] === 'fora') {
+    const l2 = fora.filter(a => !q || norm(a.nome).includes(q)).sort((a, b) => a.nome.localeCompare(b.nome));
+    tabela = `<table class="tb"><tr><th>Aluno (Emusys)</th><th>Cursos</th><th>Professor</th><th>Matrícula desde</th></tr>${l2.map(a => `<tr class="cl" data-al="${a.id}"><td><b>${esc(a.nome)}</b></td><td>${esc(cursosAt(a).map(c => c.curso).join(', '))}</td><td>${esc([...new Set(cursosAt(a).map(c => c.professor))].join(', '))}</td><td>${esc(desde(a).split('-').reverse().join('/'))}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Todos os alunos ativos estão na lista.</td></tr>'}</table><div class="pn-b" style="font-size:12px;color:var(--mute)">Alunos com matrícula ativa no Emusys que não aparecem na aba do 2º semestre da planilha (comparação pelo nome; grafias diferentes podem aparecer aqui).</div>`;
+  } else {
+    const l2 = lista[2].filter(l => !q || norm(l.nome + ' ' + l.professores.join(' ') + ' ' + l.cursos.join(' ')).includes(q));
+    tabela = `<table class="tb"><tr><th>Aluno</th><th>Curso</th><th>Professor</th><th>Presença</th><th>Status na planilha</th><th>Último contato</th><th>Nota</th><th>Comentário</th>${V ? '<th class="right">Mensalidade</th>' : ''}</tr>${l2.map(l => `<tr class="cl" data-rt="${esc(l.id)}"><td><b>${esc(l.nome)}</b>${f.sem ? '' : `<div style="font-size:11px;color:var(--mute)">${l.sem}º semestre</div>`}</td><td>${esc(l.cursos.join(', '))}</td><td>${esc(l.professores.join(', '))}</td><td>${l.presenca == null ? '—' : l.presenca + '%'}</td><td><span class="pill" style="background:${CAT[l.categoria][1]}22;color:${CAT[l.categoria][1]}">${esc(l.status || '—')}</span></td><td>${esc(l.ultimoContato || '—')}</td><td>${l.nota == null ? '—' : String(l.nota).replace('.', ',')}</td><td style="max-width:320px;color:var(--soft)">${esc((l.situacao || '').slice(0, 110))}${(l.situacao || '').length > 110 ? '…' : ''}</td>${V ? `<td class="right">${brl(V[l.id])}</td>` : ''}</tr>`).join('') || `<tr><td colspan="9" class="empty">Nenhum aluno nesta lista.</td></tr>`}</table>`;
+  }
+  const kpi = (l, v, d, cls) => `<div class="pn kpi"><div class="l">${l}</div><div class="n ${cls || ''}">${v}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`;
+  const leitura = S.retStatus ? `Planilha lida em ${dataHora(S.retStatus.lidaEm)} · alterada pela última vez em ${dataHora(S.ret.em)}` : '';
+  M().innerHTML = header('Retenção 2026', `Planilha "Lista de Alunos - Retenção 2026" da Secretaria · atualiza a cada 10 minutos`, `<span class="src">${leitura}</span><div class="seg">${[[2, '2º semestre'], [1, '1º semestre'], [0, 'Ano todo']].map(([k, l]) => `<button data-sem="${k}" class="${f.sem === k ? 'on' : ''}">${l}</button>`).join('')}</div>`) +
+  `<div class="g" style="grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:16px">${kpi('Alunos na lista', L.length, f.sem ? '' : 'dois semestres')}${kpi('Contato feito', n('feito'), pc(n('feito'), L.length) + '% da lista', 'ok')}${kpi('Aguardando retorno', n('aguardando'), 'pendências de contato', 'warn')}${kpi('Risco de saída', n('risco'), 'sinalizaram que podem sair', 'bad')}${kpi('Saíram', n('saiu'), 'trancaram ou interromperam')}${kpi('Satisfação', media == null ? '—' : media.toFixed(1).replace('.', ','), notas.length ? `nota média · ${pc(prom, notas.length)}% deram 9 ou 10` : 'sem notas')}</div>
+  <div class="g c11" style="margin-bottom:16px"><div class="pn"><div class="pn-h"><h2>Situação dos contatos</h2></div><div class="pn-b" style="display:flex;gap:20px;align-items:center">${donut(Object.keys(CAT).map(k => [CAT[k][0], n(k), CAT[k][1]]), 160).replace('>alunos<', '>na lista<')}<div class="legend" style="flex-direction:column;gap:7px">${Object.keys(CAT).filter(k => n(k)).map(k => `<span><i style="background:${CAT[k][1]}"></i><b>${n(k)}</b> ${CAT[k][0]} <span style="color:var(--mute)">· ${pc(n(k), L.length)}%</span></span>`).join('')}</div></div><div class="pn-b" style="font-size:12px;color:var(--mute);padding-top:0">Agrupado a partir da coluna Status, que é texto livre na planilha.</div></div>
+  <div class="pn"><div class="pn-h"><h2>Satisfação (nota de 0 a 10)</h2><div class="r">${nps == null ? '' : `<span class="pill ${nps >= 75 ? 'p-ok' : nps >= 50 ? 'p-info' : 'p-warn'}">Índice ${nps}</span>`}</div></div><div class="pn-b">${barras({ '10': notas.filter(x => x === 10).length, '9': notas.filter(x => x >= 9 && x < 10).length, '8': notas.filter(x => x >= 8 && x < 9).length, '7': notas.filter(x => x >= 7 && x < 8).length, 'até 6': detr, 'sem nota': L.length - notas.length }, k => ({ '10': '#0E8A5F', '9': '#16A34A', '8': '#F59E0B', '7': '#F59E0B', 'até 6': '#C0262D' }[k] || '#CBD5E1'), true)}<div style="font-size:12px;color:var(--mute);margin-top:8px">${prom} deram 9 ou 10 · ${neut} deram 7 ou 8 · ${detr} deram até 6. Índice = % de 9 e 10 menos % até 6 (de −100 a 100).</div></div></div></div>
+  ${V ? `<div class="g" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px">${kpi('Mensalidades da lista', brl(soma()), 'soma mensal')}${kpi('Em risco de saída', brl(soma('risco')), n('risco') + ' aluno(s)', 'bad')}${kpi('Aguardando retorno', brl(soma('aguardando')), n('aguardando') + ' aluno(s)', 'warn')}${kpi('Saíram', brl(soma('saiu')), 'receita mensal que deixou de entrar')}</div>` : ''}
+  <div class="g c11" style="margin-bottom:16px"><div class="pn"><div class="pn-h"><h2>Por professor</h2></div><div class="scroll"><table class="tb"><tr><th>Professor</th><th>Alunos</th><th>Contato feito</th><th>Nota média</th><th>Aguardando</th><th>Risco</th><th>Saíram</th></tr>${Object.entries(P).sort((a, b) => b[1].n - a[1].n).map(([p, x]) => `<tr><td style="white-space:nowrap"><b>${esc(p)}</b></td><td>${x.n}</td><td>${pc(x.feito, x.n)}%</td><td>${x.notas.length ? (x.notas.reduce((t, v) => t + v, 0) / x.notas.length).toFixed(1).replace('.', ',') : '—'}</td><td>${x.ag || '—'}</td><td class="${x.risco ? 'bad' : ''}">${x.risco || '—'}</td><td>${x.saiu || '—'}</td></tr>`).join('')}</table></div></div>
+  <div class="pn"><div class="pn-h"><h2>1º × 2º semestre</h2></div><table class="tb"><tr><th></th><th class="right">1º semestre</th><th class="right">2º semestre</th></tr>${[['Alunos na lista', r1.n, r2.n], ['Contato feito', r1.feito + '%', r2.feito + '%'], ['Nota média', r1.media, r2.media], ['Deram 9 ou 10', r1.prom + '%', r2.prom + '%'], ['Aguardando retorno', r1.ag, r2.ag], ['Saíram', r1.saiu, r2.saiu]].map(([l, a, b]) => `<tr><td>${l}</td><td class="right">${a}</td><td class="right"><b>${b}</b></td></tr>`).join('')}</table>
+  <div class="pn-h" style="border-top:1px solid var(--line2)"><h2>Cruzamento com o Emusys</h2></div><div class="pn-b"><div style="display:flex;gap:10px;align-items:center"><div style="font-size:26px;font-weight:750">${fora.length}</div><div style="color:var(--soft)">alunos ativos no Emusys não estão na lista do 2º semestre</div><button class="btn sm" id="verFora" style="margin-left:auto">Ver lista</button></div></div></div></div>
+  <div class="pn"><div class="tabs" style="margin:0 12px">${LISTAS.map(([k, l, arr]) => `<button data-li="${k}" class="${f.lista === k ? 'on' : ''}">${l}<span class="c">${arr ? arr.length : fora.length}</span></button>`).join('')}</div><div class="filters"><input class="fi s" id="rq" placeholder="Buscar aluno, curso ou professor" value="${esc(f.q)}"><span class="src" style="margin-left:auto">Clique num aluno para ver o comentário completo</span></div><div class="scroll">${tabela}</div></div>`;
+  M().querySelectorAll('[data-sem]').forEach(b => b.onclick = () => { f.sem = +b.dataset.sem; render(); });
+  M().querySelectorAll('[data-li]').forEach(b => b.onclick = () => { f.lista = b.dataset.li; render(); });
+  $('#verFora').onclick = () => { f.lista = 'fora'; render(); setTimeout(() => $('#rq').scrollIntoView({ behavior: 'smooth' })); };
+  const rq = $('#rq'); rq.oninput = () => { f.q = rq.value; const p = rq.selectionStart; render(); setTimeout(() => { const x = $('#rq'); x.focus(); x.setSelectionRange(p, p); }); };
+  M().querySelectorAll('[data-rt]').forEach(r => r.onclick = () => gavetaRetencao(r.dataset.rt));
+  M().querySelectorAll('[data-al]').forEach(r => r.onclick = () => gavetaAluno(r.dataset.al));
+}
+function gavetaRetencao(id) {
+  const l = (S.ret.linhas || []).find(x => x.id === id); if (!l) return; const V = S.retValores; const DR = $('#drawer');
+  const campo = (t, v) => v ? `<span class="fl">${t}</span><div style="white-space:pre-wrap">${esc(v)}</div>` : '';
+  DR.innerHTML = `<div class="dh"><div style="flex:1"><div style="font-size:11.5px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.05em">${l.sem}º semestre · planilha de retenção</div><h2>${esc(l.nome)}</h2><div style="margin-top:6px"><span class="pill" style="background:${CAT[l.categoria][1]}22;color:${CAT[l.categoria][1]}">${CAT[l.categoria][0]}</span></div></div><button class="ibtn" id="dx">✕</button></div>
+  <div class="db"><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px"><div><span class="fl">Idade</span>${l.idade == null ? '—' : l.idade + ' anos'}</div><div><span class="fl">Matrícula</span>${esc(l.matricula || '—')}</div><div><span class="fl">Curso</span>${esc(l.cursos.join(', '))}</div><div><span class="fl">Professor</span>${esc(l.professores.join(', '))}</div><div><span class="fl">Horário</span>${esc(l.horario || '—')}</div><div><span class="fl">Presença</span>${l.presenca == null ? '—' : l.presenca + '%'}</div><div><span class="fl">Nota</span>${l.nota == null ? '—' : String(l.nota).replace('.', ',')}</div>${V ? `<div><span class="fl">Mensalidade</span>${brl(V[l.id])}</div>` : ''}</div>
+  ${campo('Status na planilha', l.status)}${campo('Último contato', l.ultimoContato)}${campo('Comentário (Situação)', l.situacao)}${campo('Retorno da escola', l.retorno)}
+  <div class="proto" style="margin-top:18px">Somente leitura: para alterar, edite a planilha da Secretaria no OneDrive. O sistema atualiza em até 10 minutos.</div></div><div class="df"><button class="btn" id="dc">Fechar</button></div>`;
+  DR.classList.add('open'); $('#scrim').classList.add('open'); $('#dx').onclick = fecharGaveta; $('#dc').onclick = fecharGaveta;
+}
 
 /* ---------- Registro de ações ---------- */
 async function auditoria() {

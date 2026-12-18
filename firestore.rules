@@ -44,6 +44,11 @@ service cloud.firestore {
     match /emusys_salas/{id}       { allow read: if ve("alunos") || ve("eventos"); allow write: if false; }
     match /emusys_meta/{id}        { allow read: if logado(); allow write: if false; }
 
+    // Planilha de retenção (OneDrive), lida pelo Apps Script. Mensalidades em documento separado, só com Financeiro.
+    match /retencao/dados   { allow read: if ve("alunos"); allow write: if false; }
+    match /retencao/status  { allow read: if ve("alunos"); allow write: if false; }
+    match /retencao/valores { allow read: if ve("alunos") && ve("financeiro"); allow write: if false; }
+
     // Registro de ações: cada pessoa só registra em nome próprio, com horário do servidor.
     // Ninguém altera nem apaga uma linha depois de gravada.
     match /auditoria/{id} {
