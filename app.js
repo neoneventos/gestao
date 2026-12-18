@@ -29,7 +29,9 @@ const efetivas = (perfil, ajustes) => { const p = Object.assign({}, PROF[perfil]
 const modName = m => (MODS.find(x => x[0] === m) || ['', m])[1];
 
 /* ---------- estado ---------- */
-const S = { user: null, me: null, page: 'painel', sub: 'visao', alunos: null, meta: null, usuarios: null, audit: null, f: { q: '', curso: '', prof: '', local: '', faixa: '', status: 'ativa' }, af: { q: '', u: '', m: '', sync: false } };
+const TELA = new URLSearchParams(location.search).get('tela');
+if (TELA === 'retencao') document.body.classList.add('foco');
+const S = { user: null, me: null, page: TELA === 'retencao' ? 'retencao' : 'painel', sub: 'visao', alunos: null, meta: null, usuarios: null, audit: null, f: { q: '', curso: '', prof: '', local: '', faixa: '', status: 'ativa' }, af: { q: '', u: '', m: '', sync: false } };
 const lvl = m => (S.me && S.me.permissoes && S.me.permissoes[m]) || 'N';
 const can = m => lvl(m) !== 'N';
 const canEdit = m => lvl(m) === 'E';
@@ -120,7 +122,7 @@ const M = () => $('#main');
 const header = (t, sub, act) => `<div class="ph"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="act">${act || ''}</div></div>`;
 const carregando = () => { M().innerHTML = '<div class="empty" style="padding:60px">Carregando…</div>'; };
 function render() {
-  if (S.page !== 'retencao' && document.body.classList.contains('foco')) { document.body.classList.remove('foco'); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); }
+  if (S.page !== 'retencao' && document.body.classList.contains('foco')) document.body.classList.remove('foco');
   if (!PRONTOS.includes(S.page) || !canPage(S.page)) S.page = PRONTOS.find(p => canPage(p)) || 'painel';
   side();
   ({ painel, financeiro, alunos, retencao, auditoria, config })[S.page]();
@@ -308,14 +310,6 @@ function pontosRetencao(L, V, alunos) {
   const ord = { 'Erro': 0, 'Atenção': 1, 'Padronização': 2 };
   return out.sort((a, b) => ord[a.nivel] - ord[b.nivel] || a.aba.localeCompare(b.aba) || a.linha - b.linha);
 }
-/* tela cheia: esconde menu e barra do topo e pede tela cheia ao navegador (Esc sai) */
-function telaCheia() {
-  const on = !document.body.classList.contains('foco');
-  document.body.classList.toggle('foco', on);
-  try { if (on && !document.fullscreenElement) document.documentElement.requestFullscreen(); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) { }
-  render();
-}
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('foco')) { document.body.classList.remove('foco'); render(); } });
 async function retencao() {
   carregando(); try { await carregarRetencao(); await carregarAlunos(); } catch (e) { return erro(e); }
   S.rf = S.rf || { sem: 2, lista: 'risco', q: '' }; const f = S.rf;
@@ -348,7 +342,7 @@ async function retencao() {
   const ptVis = PT.filter(p => !f.pt || p.nivel === f.pt);
   const kpi = (l, v, d, cls) => `<div class="pn kpi"><div class="l">${l}</div><div class="n ${cls || ''}">${v}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`;
   const leitura = S.retStatus ? `Planilha lida em ${dataHora(S.retStatus.lidaEm)} · alterada pela última vez em ${dataHora(S.ret.em)}` : '';
-  M().innerHTML = header('Retenção 2026', `Planilha "Lista de Alunos - Retenção 2026" da Secretaria · atualiza a cada 10 minutos`, `<span class="src">${leitura}</span>${PT.length ? `<a href="#pontos" id="irPontos" class="src" style="color:#B45309;font-weight:650;text-decoration:none">⚠ ${PT.length} ${PT.length === 1 ? 'ponto' : 'pontos'} de atenção</a>` : ''}<button class="btn" id="telaCheia">${document.body.classList.contains('foco') ? 'Sair da tela cheia' : 'Tela cheia ⤢'}</button><div class="seg">${[[2, '2º semestre'], [1, '1º semestre'], [0, 'Ano todo']].map(([k, l]) => `<button data-sem="${k}" class="${f.sem === k ? 'on' : ''}">${l}</button>`).join('')}</div>`) +
+  M().innerHTML = header('Retenção 2026', `Planilha "Lista de Alunos - Retenção 2026" da Secretaria · atualiza a cada 10 minutos`, `<span class="src">${leitura}</span>${PT.length ? `<a href="#pontos" id="irPontos" class="src" style="color:#B45309;font-weight:650;text-decoration:none">⚠ ${PT.length} ${PT.length === 1 ? 'ponto' : 'pontos'} de atenção</a>` : ''}${TELA === 'retencao' ? '' : '<a class="btn" style="text-decoration:none;color:inherit" href="?tela=retencao" target="_blank" rel="noopener">Abrir em tela cheia ↗</a>'}<div class="seg">${[[2, '2º semestre'], [1, '1º semestre'], [0, 'Ano todo']].map(([k, l]) => `<button data-sem="${k}" class="${f.sem === k ? 'on' : ''}">${l}</button>`).join('')}</div>`) +
   `<div class="g" style="grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:16px">${kpi('Alunos na lista', L.length, f.sem ? '' : 'dois semestres')}${kpi('Contato feito', n('feito'), pc(n('feito'), L.length) + '% da lista', 'ok')}${kpi('Aguardando retorno', n('aguardando'), 'pendências de contato', 'warn')}${kpi('Risco de saída', n('risco'), 'sinalizaram que podem sair', 'bad')}${kpi('Saíram', n('saiu'), 'trancaram ou interromperam')}${kpi('Satisfação', media == null ? '—' : media.toFixed(1).replace('.', ','), notas.length ? `nota média · ${pc(prom, notas.length)}% deram 9 ou 10` : 'sem notas')}</div>
   <div class="g c11" style="margin-bottom:16px"><div class="pn"><div class="pn-h"><h2>Situação dos contatos</h2></div><div class="pn-b" style="display:flex;gap:20px;align-items:center">${donut(Object.keys(CAT).map(k => [CAT[k][0], n(k), CAT[k][1]]), 160).replace('>alunos<', '>na lista<')}<div class="legend" style="flex-direction:column;gap:7px">${Object.keys(CAT).filter(k => n(k)).map(k => `<span><i style="background:${CAT[k][1]}"></i><b>${n(k)}</b> ${CAT[k][0]} <span style="color:var(--mute)">· ${pc(n(k), L.length)}%</span></span>`).join('')}</div></div><div class="pn-b" style="font-size:12px;color:var(--mute);padding-top:0">Agrupado a partir da coluna Status, que é texto livre na planilha.</div></div>
   <div class="pn"><div class="pn-h"><h2>Satisfação (nota de 0 a 10)</h2><div class="r">${nps == null ? '' : `<span class="pill ${nps >= 75 ? 'p-ok' : nps >= 50 ? 'p-info' : 'p-warn'}">Índice ${nps}</span>`}</div></div><div class="pn-b">${barras({ 'Nota 10': notas.filter(x => x === 10).length, 'Nota 9': notas.filter(x => x >= 9 && x < 10).length, 'Nota 8': notas.filter(x => x >= 8 && x < 9).length, 'Nota 7': notas.filter(x => x >= 7 && x < 8).length, 'Até 6': detr, 'Sem nota': L.length - notas.length }, k => ({ 'Nota 10': '#0E8A5F', 'Nota 9': '#16A34A', 'Nota 8': '#F59E0B', 'Nota 7': '#F59E0B', 'Até 6': '#C0262D' }[k] || '#CBD5E1'), true)}<div style="font-size:12px;color:var(--mute);margin-top:8px">${prom} deram 9 ou 10 · ${neut} deram 7 ou 8 · ${detr} deram até 6. Índice = % de 9 e 10 menos % até 6 (de −100 a 100).</div></div></div></div>
@@ -363,7 +357,6 @@ async function retencao() {
   M().querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { f.pt = b.dataset.pt; render(); setTimeout(() => $('#pontos').scrollIntoView({ block: 'start' })); });
   const lp = $('#irPontos'); if (lp) lp.onclick = e => { e.preventDefault(); $('#pontos').scrollIntoView({ behavior: 'smooth' }); };
   M().querySelectorAll('[data-sem]').forEach(b => b.onclick = () => { f.sem = +b.dataset.sem; render(); });
-  $('#telaCheia').onclick = telaCheia;
   M().querySelectorAll('[data-li]').forEach(b => b.onclick = () => { f.lista = b.dataset.li; render(); });
   $('#verFora').onclick = () => { f.lista = 'fora'; render(); setTimeout(() => $('#rq').scrollIntoView({ behavior: 'smooth' })); };
   const rq = $('#rq'); rq.oninput = () => { f.q = rq.value; const p = rq.selectionStart; render(); setTimeout(() => { const x = $('#rq'); x.focus(); x.setSelectionRange(p, p); }); };
