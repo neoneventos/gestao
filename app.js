@@ -95,8 +95,8 @@ F.onAuthStateChanged(auth, u => { S.user = u; S.me = null; S.alunos = null; S.re
 /* ---------- shell ---------- */
 const IC = { retencao: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>', painel: '<path d="M3 13h8V3H3zM13 21h8v-8h-8zM3 21h8v-6H3zM13 11h8V3h-8z"/>', eventos: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', tarefas: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', cronograma: '<path d="M3 6h10M7 12h12M5 18h8"/>', pendencias: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', inscricoes: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', financeiro: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', alunos: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', auditoria: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' };
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
-const PAGES = [['Visão geral', [['painel', 'Painel']]], ['Gestão de eventos', [['eventos', 'Eventos', 1], ['tarefas', 'Tarefas', 1], ['cronograma', 'Cronograma', 1], ['inscricoes', 'Inscrições', 1], ['financeiro', 'Financeiro', 1]]], ['Gestão administrativa', [['alunos', 'Alunos e turmas'], ['retencao', 'Retenção 2026']]], ['Sistema', [['auditoria', 'Registro de ações'], ['config', 'Configurações']]]];
-const PRONTOS = ['painel', 'alunos', 'retencao', 'auditoria', 'config'];
+const PAGES = [['Visão geral', [['painel', 'Painel']]], ['Gestão de eventos', [['eventos', 'Eventos', 1], ['tarefas', 'Tarefas', 1], ['cronograma', 'Cronograma', 1], ['inscricoes', 'Inscrições', 1], ['financeiro', 'Financeiro']]], ['Gestão administrativa', [['alunos', 'Alunos e turmas'], ['retencao', 'Retenção 2026']]], ['Sistema', [['auditoria', 'Registro de ações'], ['config', 'Configurações']]]];
+const PRONTOS = ['painel', 'financeiro', 'alunos', 'retencao', 'auditoria', 'config'];
 const PAGEMOD = { retencao: 'alunos' };
 const canPage = p => can(PAGEMOD[p] || p);
 function montarShell() {
@@ -113,7 +113,7 @@ function montarShell() {
 function side() {
   $('#snav').innerHTML = PAGES.map(([g, it]) => [g, it.filter(i => canPage(i[0]))]).filter(x => x[1].length).map(([g, it]) => `<div class="sgrp">${g}</div>` + it.map(([k, l, breve]) => `<button class="sl ${S.page === k ? 'on' : ''}" data-p="${k}" ${breve ? 'disabled style="opacity:.5;cursor:default"' : ''}>${ico(k)}<span>${l}</span>${breve ? '<span class="bdg" style="background:#3A3F7A">em breve</span>' : ''}</button>`).join('')).join('');
   document.querySelectorAll('[data-p]').forEach(b => { if (!b.disabled) b.onclick = () => { S.page = b.dataset.p; S.sub = 'visao'; render(); window.scrollTo(0, 0); }; });
-  const n = { painel: 'Painel', alunos: 'Alunos e turmas', retencao: 'Retenção 2026', auditoria: 'Registro de ações', config: 'Configurações' };
+  const n = { painel: 'Painel', financeiro: 'Financeiro', alunos: 'Alunos e turmas', retencao: 'Retenção 2026', auditoria: 'Registro de ações', config: 'Configurações' };
   $('#crumb').innerHTML = `Neon Gestão › <b>${n[S.page]}</b>`;
 }
 const M = () => $('#main');
@@ -122,7 +122,14 @@ const carregando = () => { M().innerHTML = '<div class="empty" style="padding:60
 function render() {
   if (!PRONTOS.includes(S.page) || !canPage(S.page)) S.page = PRONTOS.find(p => canPage(p)) || 'painel';
   side();
-  ({ painel, alunos, retencao, auditoria, config })[S.page]();
+  ({ painel, financeiro, alunos, retencao, auditoria, config })[S.page]();
+}
+
+/* ---------- Financeiro (painel financeiro dos eventos, embutido) ---------- */
+const PAINEL_FIN = 'https://neoneventos.github.io/painel-financeiro/';
+function financeiro() {
+  M().innerHTML = header('Financeiro dos eventos', 'Painel da planilha "Controle Financeiro Eventos 2026" · atualiza sozinho a cada 10 minutos', `<a class="btn" style="text-decoration:none;color:inherit" href="${PAINEL_FIN}" target="_blank" rel="noopener">Abrir em tela cheia ↗</a>`) +
+    `<div class="pn" style="padding:0;overflow:hidden"><iframe src="${PAINEL_FIN}" title="Painel financeiro dos eventos" style="display:block;width:100%;height:calc(100vh - 190px);min-height:560px;border:0" loading="lazy"></iframe></div>`;
 }
 
 /* ---------- dados ---------- */
