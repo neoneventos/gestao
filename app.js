@@ -102,7 +102,7 @@ const PRONTOS = ['painel', 'financeiro', 'alunos', 'retencao', 'auditoria', 'con
 const PAGEMOD = { retencao: 'alunos' };
 const canPage = p => can(PAGEMOD[p] || p);
 function montarShell() {
-  document.body.innerHTML = `<div class="app"><aside class="side"><div class="brand"><div><img src="logo-neon.png" alt="Neon"><div class="sys">Gestão Neon</div></div></div><div class="snav" id="snav"></div><div class="sfoot">Versão 1 · dados reais</div></aside>
+  document.body.innerHTML = `<div class="app"><aside class="side"><div class="brand"><img class="sym" src="favicon.png" alt="Neon"><div class="wm"><img src="logo-neon.png" alt="Neon"><div class="sys">Gestão Neon</div></div></div><div class="snav" id="snav"></div><div class="sfoot"><button class="mini-btn" id="miniBtn"></button><span class="ver">Versão 1 · dados reais</span></div></aside>
   <div><div class="top"><div class="crumb" id="crumb"></div><div style="margin-left:auto"></div>
   <button class="ibtn" id="theme" title="Tema claro ou escuro"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   <div class="user"><span class="av" style="background:#4F46E5">${esc((S.me.nome || '?')[0])}</span><div><b>${esc(S.me.nome)}</b><div style="font-size:11px;color:var(--mute)">${esc(S.me.funcao || '')}${S.me.funcao ? ' · ' : ''}${esc(PROF[S.me.perfil].n)}</div></div><button class="btn sm" id="sair" style="margin-left:6px">Sair</button></div></div>
@@ -110,10 +110,13 @@ function montarShell() {
   $('#theme').onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('neon-gestao-tema', d ? 'dark' : 'light'); } catch (e) { } };
   $('#sair').onclick = () => F.signOut(auth);
   $('#scrim').onclick = fecharGaveta;
+  const miniTx = () => { const m = document.body.classList.contains('mini'); $('#miniBtn').innerHTML = m ? '»' : '« Recolher menu'; $('#miniBtn').title = m ? 'Expandir menu' : 'Recolher menu'; };
+  $('#miniBtn').onclick = () => { const m = !document.body.classList.contains('mini'); document.body.classList.toggle('mini', m); try { localStorage.setItem('neon_menu_mini', m ? '1' : ''); } catch (e) { } miniTx(); };
+  try { document.body.classList.toggle('mini', localStorage.getItem('neon_menu_mini') === '1'); } catch (e) { } miniTx();
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharGaveta(); });
 }
 function side() {
-  $('#snav').innerHTML = PAGES.map(([g, it]) => [g, it.filter(i => canPage(i[0]))]).filter(x => x[1].length).map(([g, it]) => `<div class="sgrp">${g}</div>` + it.map(([k, l, breve]) => `<button class="sl ${S.page === k ? 'on' : ''}" data-p="${k}" ${breve ? 'disabled style="opacity:.5;cursor:default"' : ''}>${ico(k)}<span>${l}</span>${breve ? '<span class="bdg" style="background:#3A3F7A">em breve</span>' : ''}</button>`).join('')).join('');
+  $('#snav').innerHTML = PAGES.map(([g, it]) => [g, it.filter(i => canPage(i[0]))]).filter(x => x[1].length).map(([g, it]) => `<div class="sgrp">${g}</div>` + it.map(([k, l, breve]) => `<button class="sl ${S.page === k ? 'on' : ''}" data-p="${k}" title="${esc(l)}${breve ? ' (em breve)' : ''}" ${breve ? 'disabled style="opacity:.5;cursor:default"' : ''}>${ico(k)}<span>${l}</span>${breve ? '<span class="bdg" style="background:#3A3F7A">em breve</span>' : ''}</button>`).join('')).join('');
   document.querySelectorAll('[data-p]').forEach(b => { if (!b.disabled) b.onclick = () => { S.page = b.dataset.p; S.sub = 'visao'; render(); window.scrollTo(0, 0); }; });
   const n = { painel: 'Painel', financeiro: 'Financeiro', alunos: 'Alunos e turmas', retencao: 'Retenção 2026', auditoria: 'Registro de ações', config: 'Configurações' };
   $('#crumb').innerHTML = `Neon Gestão › <b>${n[S.page]}</b>`;
@@ -122,6 +125,9 @@ const M = () => $('#main');
 const header = (t, sub, act) => `<div class="ph"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="act">${act || ''}</div></div>`;
 const carregando = () => { M().innerHTML = '<div class="empty" style="padding:60px">Carregando…</div>'; };
 function render() {
+  const chave = S.page + '|' + (S.page === 'alunos' ? S.sub : '');
+  if (TELA !== 'retencao') { if (S._pop) S._pop = false; else if (!S._chave) history.replaceState({ page: S.page, sub: S.sub, d: 0 }, ''); else if (S._chave !== chave) { S._d = (S._d || 0) + 1; history.pushState({ page: S.page, sub: S.sub, d: S._d }, ''); } }
+  S._chave = chave;
   if (S.page !== 'retencao' && document.body.classList.contains('foco')) document.body.classList.remove('foco');
   if (!PRONTOS.includes(S.page) || !canPage(S.page)) S.page = PRONTOS.find(p => canPage(p)) || 'painel';
   side();
@@ -134,6 +140,18 @@ function financeiro() {
   M().innerHTML = header('Financeiro dos eventos', 'Painel da planilha "Controle Financeiro Eventos 2026" · atualiza sozinho a cada 10 minutos', `<a class="btn" style="text-decoration:none;color:inherit" href="${PAINEL_FIN}" target="_blank" rel="noopener">Abrir em tela cheia ↗</a>`) +
     `<div class="pn" style="padding:0;overflow:hidden"><iframe src="${PAINEL_FIN}" title="Painel financeiro dos eventos" style="display:block;width:100%;height:calc(100vh - 190px);min-height:560px;border:0" loading="lazy"></iframe></div>`;
 }
+
+/* voltar: botão voltar do navegador e clique esquerdo + direito juntos (como no Emusys) */
+function voltar() {
+  if ($('#drawer') && $('#drawer').classList.contains('open')) return fecharGaveta();
+  if ((S._d || 0) > 0) history.back();
+}
+window.addEventListener('popstate', e => { const st = e.state; if (!st || !S.me) return; S.page = st.page; S.sub = st.sub || 'visao'; S._d = st.d || 0; S._pop = true; fecharGaveta(); render(); window.scrollTo(0, 0); });
+let acorde = false;
+document.addEventListener('mousedown', e => { if ((e.buttons & 3) === 3) { e.preventDefault(); acorde = true; voltar(); } }, true);
+document.addEventListener('contextmenu', e => { if (acorde || (e.buttons & 1)) { e.preventDefault(); acorde = true; } }, true);
+document.addEventListener('mouseup', e => { if (acorde && e.buttons === 0) setTimeout(() => { acorde = false; }, 0); }, true);
+document.addEventListener('click', e => { if (acorde) { e.preventDefault(); e.stopPropagation(); } }, true);
 
 /* ---------- dados ---------- */
 async function carregarAlunos(forcar) {
