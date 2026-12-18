@@ -1,0 +1,55 @@
+rules_version = '2';
+// Neon Gestão — regras do banco (Firebase gratuito, sem funções de servidor).
+// Cada pessoa tem um documento usuarios/{e-mail em minúsculas}:
+//   nome, email, perfil ("admin" | "gestor" | "recepcao"), ativo (true/false),
+//   permissoes: { painel, eventos, tarefas, cronograma, pendencias, inscricoes, financeiro, alunos, auditoria, config }
+//   com "N" (nenhum), "V" (ver) ou "E" (editar).
+// Quem decide o que cada um lê e grava é o banco, não a tela.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function em() { return request.auth.token.email.lower(); }
+    function autenticado() { return request.auth != null && request.auth.token.email_verified == true; }
+    function eu() { return get(/databases/$(database)/documents/usuarios/$(em())).data; }
+    function logado() { return autenticado() && exists(/databases/$(database)/documents/usuarios/$(em())) && eu().ativo == true; }
+    function nivel(m) { return eu().permissoes.get(m, "N"); }
+    function ve(m) { return logado() && nivel(m) in ["V", "E"]; }
+    function edita(m) { return logado() && nivel(m) == "E"; }
+    // Toda gravação leva quem fez e o horário do servidor (não dá para falsificar).
+    function assinada() { return request.resource.data.atualizadoPor == em() && request.resource.data.atualizadoEm == request.time; }
+
+    match /usuarios/{email} {
+      allow read: if logado() && (email == em() || ve("config"));
+      allow update: if edita("config") && assinada();
+      // Primeiro administrador: só o e-mail abaixo pode criar o próprio cadastro, uma única vez.
+      allow create: if (edita("config") && assinada())
+                    || (autenticado() && email == em() && em() == "jeff_messias@hotmail.com"
+                        && request.resource.data.perfil == "admin" && request.resource.data.atualizadoPor == em()
+                        && request.resource.data.atualizadoEm == request.time);
+      allow delete: if false; // desativar com ativo: false
+    }
+
+    // Dados do sistema. Nada é apagado de verdade: "excluir" grava excluido: true.
+    match /eventos/{id}    { allow read: if ve("eventos");    allow create, update: if edita("eventos") && assinada();    allow delete: if false; }
+    match /escala/{id}     { allow read: if ve("eventos");    allow create, update: if edita("eventos") && assinada();    allow delete: if false; }
+    match /tarefas/{id}    { allow read: if ve("tarefas");    allow create, update: if edita("tarefas") && assinada();    allow delete: if false; }
+    match /inscricoes/{id} { allow read: if ve("inscricoes"); allow create, update: if edita("inscricoes") && assinada(); allow delete: if false; }
+    match /bandas/{id}     { allow read: if ve("inscricoes"); allow create, update: if edita("inscricoes") && assinada(); allow delete: if false; }
+    match /financeiro/{id} { allow read: if ve("financeiro"); allow create, update: if edita("financeiro") && assinada(); allow delete: if false; }
+    match /config/{id}     { allow read: if logado();         allow create, update: if edita("config") && assinada();     allow delete: if false; }
+
+    // Dados do Emusys: só leitura. Quem grava é a sincronização (Apps Script da conta da escola).
+    match /emusys_alunos/{id}      { allow read: if ve("alunos"); allow write: if false; }
+    match /emusys_professores/{id} { allow read: if ve("alunos") || ve("eventos"); allow write: if false; }
+    match /emusys_salas/{id}       { allow read: if ve("alunos") || ve("eventos"); allow write: if false; }
+    match /emusys_meta/{id}        { allow read: if logado(); allow write: if false; }
+
+    // Registro de ações: cada pessoa só registra em nome próprio, com horário do servidor.
+    // Ninguém altera nem apaga uma linha depois de gravada.
+    match /auditoria/{id} {
+      allow read: if ve("auditoria");
+      allow create: if autenticado() && request.resource.data.por == em() && request.resource.data.em == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
