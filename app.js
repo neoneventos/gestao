@@ -96,10 +96,11 @@ F.onAuthStateChanged(auth, u => { S.user = u; S.me = null; S.alunos = null; S.re
 
 /* ---------- shell ---------- */
 const IC = { retencao: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>', painel: '<path d="M3 13h8V3H3zM13 21h8v-8h-8zM3 21h8v-6H3zM13 11h8V3h-8z"/>', eventos: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', tarefas: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', cronograma: '<path d="M3 6h10M7 12h12M5 18h8"/>', pendencias: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', inscricoes: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', financeiro: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', alunos: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', auditoria: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' };
+IC.painelEv = IC.painel;
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
-const PAGES = [['Gestão de eventos', [['eventos', 'Eventos'], ['tarefas', 'Tarefas'], ['cronograma', 'Cronograma', 1], ['inscricoes', 'Inscrições', 1], ['financeiro', 'Financeiro']]], ['Gestão administrativa', [['painel', 'Painel'], ['alunos', 'Alunos e turmas'], ['retencao', 'Retenção 2026']]], ['Sistema', [['auditoria', 'Registro de ações'], ['config', 'Configurações']]]];
-const PRONTOS = ['painel', 'eventos', 'tarefas', 'financeiro', 'alunos', 'retencao', 'auditoria', 'config'];
-const PAGEMOD = { retencao: 'alunos' };
+const PAGES = [['Gestão de eventos', [['painelEv', 'Painel'], ['eventos', 'Eventos'], ['tarefas', 'Tarefas'], ['cronograma', 'Cronograma', 1], ['inscricoes', 'Inscrições', 1], ['financeiro', 'Financeiro']]], ['Gestão administrativa', [['painel', 'Painel'], ['alunos', 'Alunos e turmas'], ['retencao', 'Retenção 2026']]], ['Sistema', [['auditoria', 'Registro de ações'], ['config', 'Configurações']]]];
+const PRONTOS = ['painelEv', 'painel', 'eventos', 'tarefas', 'financeiro', 'alunos', 'retencao', 'auditoria', 'config'];
+const PAGEMOD = { retencao: 'alunos', painelEv: 'eventos' };
 const canPage = p => can(PAGEMOD[p] || p);
 function montarShell() {
   document.body.innerHTML = `<div class="app"><aside class="side"><div class="brand"><img class="sym" src="favicon.png" alt="Neon"><div class="wm"><img src="logo-neon.png" alt="Neon"><div class="sys">Gestão Neon</div></div></div><div class="snav" id="snav"></div><div class="sfoot"><button class="mini-btn" id="miniBtn"></button><span class="ver">Versão 1 · dados reais</span></div></aside>
@@ -119,20 +120,21 @@ function montarShell() {
 function side() {
   $('#snav').innerHTML = PAGES.map(([g, it]) => [g, it.filter(i => canPage(i[0]))]).filter(x => x[1].length).map(([g, it]) => `<div class="sgrp">${g}</div>` + it.map(([k, l, breve]) => `<button class="sl ${S.page === k ? 'on' : ''}" data-p="${k}" title="${esc(l)}${breve ? ' (em breve)' : ''}" ${breve ? 'disabled style="opacity:.5;cursor:default"' : ''}>${ico(k)}<span>${l}</span>${breve ? '<span class="bdg" style="background:#3A3F7A">em breve</span>' : ''}</button>`).join('')).join('');
   document.querySelectorAll('[data-p]').forEach(b => { if (!b.disabled) b.onclick = () => { S.page = b.dataset.p; S.sub = 'visao'; S.evId = null; render(); window.scrollTo(0, 0); }; });
-  const n = { painel: 'Painel', eventos: S.evId && S.eventos && evDe(S.evId) ? 'Eventos › ' + esc(evDe(S.evId).nome) : 'Eventos', tarefas: 'Tarefas', financeiro: 'Financeiro', alunos: 'Alunos e turmas', retencao: 'Retenção 2026', auditoria: 'Registro de ações', config: 'Configurações' };
+  const n = { painel: 'Painel administrativo', painelEv: 'Painel de eventos', eventos: S.evId && S.eventos && evDe(S.evId) ? 'Eventos › ' + esc(evDe(S.evId).nome) : 'Eventos', tarefas: 'Tarefas', financeiro: 'Financeiro', alunos: 'Alunos e turmas', retencao: 'Retenção 2026', auditoria: 'Registro de ações', config: 'Configurações' };
   $('#crumb').innerHTML = `Neon Gestão › <b>${n[S.page]}</b>`;
 }
 const M = () => $('#main');
 const header = (t, sub, act) => `<div class="ph"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="act">${act || ''}</div></div>`;
 const carregando = () => { if (S._auto) return; M().innerHTML = '<div class="empty" style="padding:60px">Carregando…</div>'; };
 function render() {
+  if (!S._inicio) { S._inicio = true; if (S.page === 'painel' && TELA !== 'retencao') { let pref = ''; try { pref = localStorage.getItem('neon_painel') || ''; } catch (e) { } S.page = pref && canPage(pref) ? pref : (canPage('painelEv') ? 'painelEv' : 'painel'); } }
   const chave = S.page + '|' + (['alunos', 'eventos'].includes(S.page) ? S.sub : '') + '|' + (S.page === 'eventos' ? (S.evId || '') + (S.evId ? S.evSub || '' : '') : '');
   if (TELA !== 'retencao') { if (S._pop) S._pop = false; else if (!S._chave) history.replaceState({ page: S.page, sub: S.sub, evId: S.evId || null, evSub: S.evSub || null, d: 0 }, ''); else if (S._chave !== chave) { S._d = (S._d || 0) + 1; history.pushState({ page: S.page, sub: S.sub, evId: S.evId || null, evSub: S.evSub || null, d: S._d }, ''); } }
   S._chave = chave;
   if (S.page !== 'retencao' && document.body.classList.contains('foco')) document.body.classList.remove('foco');
   if (!PRONTOS.includes(S.page) || !canPage(S.page)) S.page = PRONTOS.find(p => canPage(p)) || 'painel';
   side();
-  ({ painel, eventos, tarefas, financeiro, alunos, retencao, auditoria, config })[S.page]();
+  ({ painel, painelEv, eventos, tarefas, financeiro, alunos, retencao, auditoria, config })[S.page]();
 }
 
 /* ---------- Financeiro (painel financeiro dos eventos, embutido) ---------- */
@@ -205,9 +207,11 @@ async function carregarFinanceiroEventos(forcar) {
     if (tp === 'Receita') { receita += v; ev[k].r += v; } else if (tp === 'Despesa') { despesa += v; ev[k].d += v; } });
   S.finEv = { lido: Date.now(), gerado: d.gerado_em, receita, despesa, eventos: Object.entries(ev).map(([k, o]) => ({ nome: nome[k], resultado: o.r - o.d, receita: o.r })).filter(e => e.receita || e.resultado).sort((a, b) => b.resultado - a.resultado) };
 }
-async function painel() {
+async function painelEv() { return painel('ev'); }
+async function painel(modo) {
+  modo = modo === 'ev' ? 'ev' : 'adm'; try { localStorage.setItem('neon_painel', modo === 'ev' ? 'painelEv' : 'painel'); } catch (e) { }
   carregando();
-  const pode = { ev: can('eventos'), al: can('alunos'), fin: can('financeiro') };
+  const pode = modo === 'ev' ? { ev: can('eventos'), al: false, fin: can('financeiro') } : { ev: false, al: can('alunos'), fin: false };
   await Promise.allSettled([pode.ev ? carregarEventos() : null, pode.al ? carregarAlunos() : null, pode.al ? carregarRetencao() : null, pode.fin ? carregarFinanceiroEventos() : null]);
   const hj = hojeIso(), nome1 = esc(S.me.nome.split(' ')[0]), D = new Date();
   const dataLonga = `${['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][D.getDay()]}, ${D.getDate()} de ${MESES[D.getMonth()].toLowerCase()}`;
@@ -226,8 +230,13 @@ async function painel() {
   if (pode.ev) { kp.push(kpi('Próximo evento', prox ? difDias(prox.data, hj) + ' dias' : '—', prox ? esc(prox.nome) + ' · ' + ddmm(prox.data) : 'nenhum agendado', '', 'eventos'));
     kp.push(kpi('Alertas de eventos', AL.length, urg.length ? `<b style="color:var(--bad)">${urg.length} urgente${urg.length > 1 ? 's' : ''}</b>` : 'nenhum urgente', urg.length ? 'bad' : AL.length ? 'warn' : '', 'eventos'));
     kp.push(kpi('Tarefas', atr.length ? atr.length + ' atrasada' + (atr.length > 1 ? 's' : '') : 'em dia', `${sem7.length} vencem nos próximos 7 dias`, atr.length ? 'bad' : '', 'tarefas')); }
-  if (pode.al) { kp.push(kpi('Alunos ativos', at.length, `${S.alunos.length - at.length} trancados${novos ? ' · ' + novos + ' novos em 30 dias' : ''}`, '', 'alunos'));
-    if (RT) kp.push(kpi('Permanência', RT.perm + '%', `${RT.sem}º semestre · ${RT.saiu} saíram`, RT.perm >= 95 ? 'ok' : RT.perm >= 90 ? 'warn' : 'bad', 'retencao')); }
+  if (pode.al) { const dom = at.filter(a => cursosAt(a).some(c => c.local === 'Domicílio')).length;
+    kp.push(kpi('Alunos ativos', at.length, `${S.alunos.length - at.length} trancados${novos ? ' · ' + novos + ' novos em 30 dias' : ''}`, '', 'alunos'));
+    kp.push(kpi('Matrículas ativas', at.reduce((s0, a) => s0 + cursosAt(a).length, 0), 'um aluno pode ter mais de um curso', '', 'alunos:lista'));
+    kp.push(kpi('Neon × Domicílio', `${at.length - dom} · ${dom}`, 'alunos com aula na Neon e em domicílio', '', 'alunos'));
+    kp.push(kpi('Pedem atenção', rk.length, 'frequência baixa ou faltas seguidas', rk.length ? 'warn' : '', 'alunos:atencao'));
+    if (RT) kp.push(kpi('Permanência', RT.perm + '%', `${RT.sem}º semestre · ${RT.saiu} saíram`, RT.perm >= 95 ? 'ok' : RT.perm >= 90 ? 'warn' : 'bad', 'retencao'));
+    kp.push(kpi('Cadastro a revisar', rev.length, 'data de nascimento vazia ou improvável', rev.length ? 'bad' : '', 'alunos:revisar')); }
   if (FE) kp.push(kpi('Resultado dos eventos 2026', brl0(FE.receita - FE.despesa), `receita ${brl0(FE.receita)} · despesa ${brl0(FE.despesa)}`, FE.receita - FE.despesa >= 0 ? 'ok' : 'bad', 'financeiro'));
   // Precisa de atenção: tudo que pede ação, de todas as áreas liberadas
   const at2 = [];
@@ -248,13 +257,14 @@ async function painel() {
     <div><div style="font-size:22px;font-weight:750">${RT.total ? Math.round(100 * RT.feito / RT.total) : 0}%</div><div class="dd">contato feito</div></div><div><div style="font-size:22px;font-weight:750;color:#B45309">${RT.aguard}</div><div class="dd">aguardando</div></div>
     <div><div style="font-size:22px;font-weight:750;color:var(--bad)">${RT.risco}</div><div class="dd">risco de saída</div></div><div><div style="font-size:22px;font-weight:750">${RT.nota == null ? '—' : RT.nota.toFixed(1).replace('.', ',')}</div><div class="dd">satisfação</div></div></div></div></div>` : '';
   const blocoAniv = pode.al && at.length ? `<div class="pn"><div class="pn-h"><h2>Aniversariantes de ${MESES[mes - 1]}</h2><div class="r"><button class="btn sm" data-go="aniv">Ver todos</button></div></div>${aniv.length ? `<table class="tb">${aniv.slice(0, 6).map(a => `<tr class="cl" data-al="${a.id}"><td style="width:46px"><b>${pad(a.anivDia)}</b></td><td>${esc(a.nome)}</td><td style="color:var(--soft)">${esc(cursosAt(a).map(c => c.curso).join(', '))}</td></tr>`).join('')}</table>` : '<div class="pn-b" style="color:var(--mute)">Ninguém faz aniversário este mês.</div>'}</div>` : '';
-  const hero = `<div class="rhero" style="margin-bottom:16px"><div class="rh-logo"><img src="logo-neon.png" alt="Neon"></div><div class="rh-tx"><div class="rh-eb">Neon Escola de Música · Painel</div><h1>Olá, ${nome1}</h1>
+  const hero = `<div class="rhero" style="margin-bottom:16px"><div class="rh-logo"><img src="logo-neon.png" alt="Neon"></div><div class="rh-tx"><div class="rh-eb">Neon Escola de Música · ${modo === 'ev' ? 'Painel de eventos' : 'Painel administrativo'}</div><h1>Olá, ${nome1}</h1>
     <div class="rh-ln">${dataLonga} · ${urg.length ? `<span class="rh-pill bad">${urg.length} ponto${urg.length > 1 ? 's' : ''} urgente${urg.length > 1 ? 's' : ''}</span>` : '<span class="rh-pill ok">Nada urgente</span>'}${minhas.length ? ` <span class="rh-pt">${minhas.length} tarefa${minhas.length > 1 ? 's' : ''} sua${minhas.length > 1 ? 's' : ''} nas próximas semanas</span>` : ''}</div>
     <div class="rh-dt">${pode.al && S.meta ? 'Emusys sincronizado em ' + dataHora(S.meta.em) : ''}${pode.al && S.meta && pode.ev ? ' · ' : ''}${pode.ev ? 'eventos e tarefas ao vivo' : ''}</div></div>
-    ${prox ? `<div style="text-align:center;padding:0 10px"><div style="font-size:40px;font-weight:800;line-height:1">${difDias(prox.data, hj)}</div><div style="font-size:12px;color:#A9ADD6">dias para o ${esc(prox.nome)}</div></div>` : ''}</div>`;
+    ${modo === 'adm' && pode.al ? `<div style="text-align:center;padding:0 10px"><div style="font-size:40px;font-weight:800;line-height:1">${at.length}</div><div style="font-size:12px;color:#A9ADD6">alunos ativos</div></div>` : ''}${prox ? `<div style="text-align:center;padding:0 10px"><div style="font-size:40px;font-weight:800;line-height:1">${difDias(prox.data, hj)}</div><div style="font-size:12px;color:#A9ADD6">dias para o ${esc(prox.nome)}</div></div>` : ''}</div>`;
   const col = (...b) => b.filter(Boolean).join('');
   M().innerHTML = hero + (kp.length ? `<div class="g" style="grid-template-columns:repeat(${Math.min(kp.length, 6)},minmax(0,1fr));margin-bottom:16px">${kp.join('')}</div>` : '') +
-    `<div class="g c11" style="align-items:start">${col(`<div style="display:grid;gap:16px">${col(blocoAtencao, blocoMinhas)}</div>`, `<div style="display:grid;gap:16px">${col(blocoEventos, blocoFin, blocoRet, blocoAniv)}</div>`)}</div>` +
+    (modo === 'ev' ? `<div class="g c11" style="align-items:start"><div style="display:grid;gap:16px">${col(blocoAtencao, blocoMinhas)}</div><div style="display:grid;gap:16px">${col(blocoEventos, blocoFin)}</div></div>`
+      : `<div class="g c11" style="align-items:start"><div style="display:grid;gap:16px">${col(blocoAtencao, blocoRet)}</div><div style="display:grid;gap:16px">${col(blocoAniv)}</div></div>`) +
     (!pode.ev && !pode.al ? '<div class="pn empty" style="margin-top:16px">Os módulos liberados para você aparecem no menu.</div>' : '');
   M().querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const [pg, sub] = b.dataset.ir.split(':'); S.page = pg; S.sub = sub || 'visao'; S.evId = null; render(); window.scrollTo(0, 0); });
   M().querySelectorAll('[data-ev]').forEach(c => c.onclick = () => { S.page = 'eventos'; S.evId = c.dataset.ev; S.evSub = 'tarefas'; render(); window.scrollTo(0, 0); });
@@ -596,7 +606,7 @@ async function carregarEventos(forcar) {
   if (S.eventos && !forcar) return;
   if (!S._ouvEv) {
     // Escuta o banco: depois da primeira leitura, só o que muda é enviado (e conta na cota gratuita).
-    const ouvir = (col, chave) => new Promise((ok, falha) => { let primeiro = true; const u = F.onSnapshot(F.collection(db, col), snap => { S[chave] = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); if (primeiro) { primeiro = false; ok(u); } else { montarEventos(); if (['eventos', 'tarefas', 'painel'].includes(S.page)) aoVivo(); } }, e => { if (primeiro) falha(e); }); });
+    const ouvir = (col, chave) => new Promise((ok, falha) => { let primeiro = true; const u = F.onSnapshot(F.collection(db, col), snap => { S[chave] = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); if (primeiro) { primeiro = false; ok(u); } else { montarEventos(); if (['eventos', 'tarefas', 'painelEv'].includes(S.page)) aoVivo(); } }, e => { if (primeiro) falha(e); }); });
     const [u1, u2] = await Promise.all([ouvir('eventos', '_rawE'), can('tarefas') ? ouvir('tarefas', '_rawT') : Promise.resolve(null)]);
     if (!can('tarefas')) S._rawT = [];
     S._ouvEv = [u1, u2];

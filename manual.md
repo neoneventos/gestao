@@ -95,14 +95,11 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 - "Abrir em tela cheia" abre o painel numa aba nova.
 - Só aparece para quem tem Ver ou Editar em Financeiro.
 
-## Painel (Gestão administrativa › Painel)
-- Primeira tela depois do login: a visão geral da Neon. Cada pessoa vê só os blocos que o perfil dela libera.
-- Topo: saudação, data, quantos pontos urgentes existem e quantos dias faltam para o próximo evento.
-- Indicadores (clicáveis, levam à tela de cada um): próximo evento, alertas de eventos, tarefas (atrasadas e que vencem em 7 dias), alunos ativos, permanência da retenção e resultado dos eventos de 2026 (este só para quem tem Financeiro).
-- "Precisa de atenção": junta o que pede ação em todas as áreas (alertas urgentes de eventos, tarefas sem responsável, alunos com faltas, risco de saída, pontos da planilha, cadastros a revisar). Clique numa linha para ir ao lugar certo.
-- "Minhas tarefas": tarefas suas atrasadas e das próximas 3 semanas. Clique para abrir a tarefa.
-- Blocos à direita: andamento de cada evento, resultado dos eventos de 2026 por evento (Financeiro), resumo da retenção e aniversariantes do mês.
-- O resultado dos eventos vem da mesma planilha do painel Financeiro (Controle Financeiro Eventos 2026).
+## Painéis (um em cada grupo do menu)
+- Existem dois painéis: Gestão de eventos › Painel (painel de eventos) e Gestão administrativa › Painel (painel administrativo). Depois do login, o sistema abre no último painel que você usou.
+- Os indicadores são clicáveis e levam à tela de cada um. A lista "Precisa de atenção" junta o que pede ação naquela área; clique numa linha para ir ao lugar certo.
+- Painel de eventos: próximo evento (contagem regressiva), alertas de eventos, tarefas (atrasadas e que vencem em 7 dias), resultado dos eventos de 2026 (só para quem tem Financeiro), "Minhas tarefas" (suas tarefas atrasadas e das próximas 3 semanas), andamento de cada evento e resultado de 2026 por evento. O resultado vem da planilha Controle Financeiro Eventos 2026.
+- Painel administrativo: alunos ativos, matrículas, Neon × Domicílio, alunos que pedem atenção, permanência da retenção, cadastros a revisar, resumo da retenção do semestre e aniversariantes do mês.
 
 ## Alunos e turmas
 - Dados vêm do Emusys, só leitura. A sincronização roda de hora em hora. Para mudar dados de um aluno, use o Emusys.
