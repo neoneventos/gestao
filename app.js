@@ -906,8 +906,8 @@ function desenharAssistente() {
 }
 // Bloqueia, ainda no navegador, mensagens com nome de aluno, CPF, telefone ou e-mail.
 function bloqueioPrivacidade(t) {
-  if (/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(t)) return 'um CPF';
-  if (/(\(?\d{2}\)?\s?)?9\s?\d{4}[-\s]?\d{4}\b/.test(t)) return 'um telefone';
+  if (/\d{3}[\s.]*\d{3}[\s.]*\d{3}[\s.-]*\d{2}\b/.test(t) && /cpf|documento|rg\b/i.test(t)) return 'um CPF';
+  if (/(\d[\s.()-]*){8,}/.test(t)) return 'um número de documento ou telefone';
   if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(t)) return 'um e-mail';
   if (S.alunos && S.alunos.length) {
     const w = norm(t).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean), pares = new Set(w.slice(1).map((x, i) => w[i] + ' ' + x));

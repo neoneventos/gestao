@@ -3,7 +3,7 @@
  *
  * - Guarda a chave da IA em segredo (Propriedades do script: GEMINI_API_KEY). Nunca cole a chave no código.
  * - Só responde a quem está logado no Gestão Neon e tem cadastro ativo.
- * - Recusa mensagens com CPF, telefone ou e-mail (o site também bloqueia nomes de alunos antes de enviar).
+ * - Recusa mensagens com CPF, RG, telefone ou e-mail (o site também bloqueia nomes de alunos antes de enviar).
  * - Não grava as perguntas em lugar nenhum. A IA recebe só o manual do sistema e a pergunta.
  * - Limite de 40 perguntas por pessoa por dia.
  */
@@ -53,9 +53,8 @@ function conferirLogin_(token) {
 }
 
 function temDadoPessoal_(t) {
-  return /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(t)            // CPF
-    || /(\(?\d{2}\)?\s?)?9\s?\d{4}[-\s]?\d{4}\b/.test(t)       // celular
-    || /[^\s@]+@[^\s@]+\.[^\s@]+/.test(t);                     // e-mail
+  return /(\d[\s.()-]*){8,}/.test(t)    // CPF, RG, telefone fixo ou celular (8 ou mais dígitos, com ou sem espaços e pontos)
+    || /[^\s@]+@[^\s@]+\.[^\s@]+/.test(t); // e-mail
 }
 
 function dentroDoLimite_(email) {
