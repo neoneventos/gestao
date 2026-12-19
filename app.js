@@ -193,23 +193,75 @@ const desde = a => (a.cursos || []).map(c => c.desde).filter(Boolean).sort()[0] 
 function syncInfo() { return S.meta ? `<span class="src">Emusys sincronizado em ${dataHora(S.meta.em)} · atualiza a cada hora</span>` : ''; }
 
 /* ---------- Painel ---------- */
+/* ---------- Painel: visão geral da Neon (cada pessoa vê só os blocos que o perfil libera) ---------- */
+const FIN_URL = 'https://neoneventos.github.io/painel-financeiro/data/lancamentos.json';
+async function carregarFinanceiroEventos(forcar) {
+  if (S.finEv && !forcar && Date.now() - S.finEv.lido < 600000) return;
+  const r = await fetch(FIN_URL + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const d = await r.json(), nome = {}, ev = {};
+  let receita = 0, despesa = 0;
+  (d.rows || []).forEach(x => { const tp = String(x.tipo || '').trim(), v = Number(x.valor_liquido) || 0, k = String(x.evento || '').trim().toLowerCase(); if (!k) return;
+    nome[k] = nome[k] || String(x.evento).trim(); ev[k] = ev[k] || { r: 0, d: 0 };
+    if (tp === 'Receita') { receita += v; ev[k].r += v; } else if (tp === 'Despesa') { despesa += v; ev[k].d += v; } });
+  S.finEv = { lido: Date.now(), gerado: d.gerado_em, receita, despesa, eventos: Object.entries(ev).map(([k, o]) => ({ nome: nome[k], resultado: o.r - o.d, receita: o.r })).filter(e => e.receita || e.resultado).sort((a, b) => b.resultado - a.resultado) };
+}
 async function painel() {
-  if (!can('alunos')) { M().innerHTML = header(`Olá, ${esc(S.me.nome.split(' ')[0])}`, 'Bem-vindo ao Gestão Neon.') + '<div class="pn empty">Os módulos liberados para você aparecem no menu.</div>'; return; }
-  carregando(); try { await carregarAlunos(); } catch (e) { return erro(e); }
-  const at = ativos(); const rk = at.filter(risco); const mes = new Date().getMonth() + 1, hoje = new Date().getDate();
-  const aniv = at.filter(a => a.anivMes === mes).sort((a, b) => a.anivDia - b.anivDia); const rev = at.filter(a => a.revisarCadastro);
-  const dom = at.filter(a => cursosAt(a).some(c => c.local === 'Domicílio')).length;
-  M().innerHTML = header(`Olá, ${esc(S.me.nome.split(' ')[0])}`, syncInfo()) +
-    `<div class="g k5" style="margin-bottom:16px">
-     <div class="pn kpi"><div class="l">Alunos ativos</div><div class="n">${at.length}</div><div class="d">${S.alunos.length - at.length} trancados</div></div>
-     <div class="pn kpi"><div class="l">Matrículas ativas</div><div class="n">${at.reduce((s, a) => s + cursosAt(a).length, 0)}</div><div class="d">um aluno pode ter mais de um curso</div></div>
-     <div class="pn kpi"><div class="l">Neon × Domicílio</div><div class="n">${at.length - dom} · ${dom}</div><div class="d">alunos com aula em domicílio: ${dom}</div></div>
-     <div class="pn kpi"><div class="l">Pedem atenção</div><div class="n warn">${rk.length}</div><div class="d">frequência baixa ou faltas seguidas</div></div>
-     <div class="pn kpi"><div class="l">Cadastro a revisar</div><div class="n bad">${rev.length}</div><div class="d">data de nascimento vazia ou improvável</div></div></div>
-    <div class="g c11"><div class="pn"><div class="pn-h"><h2>Aniversariantes de ${MESES[mes - 1]}</h2><div class="r"><button class="btn sm" data-go="aniv">Ver todos</button></div></div>${aniv.length ? `<table class="tb">${aniv.slice(0, 8).map(a => `<tr class="cl" data-al="${a.id}"><td style="width:50px"><b>${pad(a.anivDia)}</b></td><td>${esc(a.nome)}${a.anivDia === hoje ? ' <span class="pill p-info">hoje</span>' : ''}</td><td>${esc(cursosAt(a).map(c => c.curso).join(', '))}</td></tr>`).join('')}</table>` : '<div class="empty">Nenhum este mês.</div>'}</div>
-     <div class="pn"><div class="pn-h"><h2>Pedem atenção</h2><div class="r"><button class="btn sm" data-go="atencao">Ver todos</button></div></div>${rk.length ? `<table class="tb">${rk.sort((a, b) => (freq(a) || 0) - (freq(b) || 0)).slice(0, 8).map(a => `<tr class="cl" data-al="${a.id}"><td>${esc(a.nome)}</td><td>${fqHtml(a)}</td><td>${esc(cursosAt(a).map(c => c.professor.split(' ')[0]).join(', '))}</td></tr>`).join('')}</table>` : '<div class="empty">Ninguém em alerta.</div>'}</div></div>`;
+  carregando();
+  const pode = { ev: can('eventos'), al: can('alunos'), fin: can('financeiro') };
+  await Promise.allSettled([pode.ev ? carregarEventos() : null, pode.al ? carregarAlunos() : null, pode.al ? carregarRetencao() : null, pode.fin ? carregarFinanceiroEventos() : null]);
+  const hj = hojeIso(), nome1 = esc(S.me.nome.split(' ')[0]), D = new Date();
+  const dataLonga = `${['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][D.getDay()]}, ${D.getDate()} de ${MESES[D.getMonth()].toLowerCase()}`;
+  const E = pode.ev && S.eventos ? S.eventos.filter(e => e.status !== 'cancelado') : [], prox = E.find(e => e.data >= hj);
+  const AL = pode.ev && S.eventos ? alertasEventos() : [], urg = AL.filter(a => a.nivel === 'Erro');
+  const T = pode.ev && S.tarefas ? S.tarefas : [], atr = T.filter(atrasada), sem7 = T.filter(t => aberta(t) && t.data && t.data >= hj && difDias(t.data, hj) <= 7);
+  const meu = norm(S.me.nome).split(' ')[0], minhas = T.filter(t => aberta(t) && t.data && norm(quem(t)).split(/\s+e\s+|,\s*|\s+/).includes(meu) && (t.data < hj || difDias(t.data, hj) <= 21)).sort((a, b) => a.data.localeCompare(b.data));
+  const at = pode.al && S.alunos ? ativos() : [], rk = at.filter(risco), rev = at.filter(a => a.revisarCadastro), mes = D.getMonth() + 1;
+  const aniv = at.filter(a => a.anivMes === mes).sort((a, b) => a.anivDia - b.anivDia);
+  const limNovo = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), novos = at.filter(a => desde(a) >= limNovo).length;
+  let RT = null; if (pode.al && S.ret && (S.ret.linhas || []).length) { const L0 = S.ret.linhas, sm = Math.max(...L0.map(l => l.sem || 0)), L = L0.filter(l => l.sem === sm), c = k => L.filter(l => l.categoria === k).length, notas = L.map(l => l.nota).filter(x => x != null);
+    RT = { sem: sm, total: L.length, feito: c('feito'), aguard: c('aguardando'), risco: c('risco'), saiu: c('saiu'), perm: L.length ? Math.round(100 * (L.length - c('saiu')) / L.length) : null, nota: notas.length ? (notas.reduce((a, b) => a + b, 0) / notas.length) : null, pontos: pontosRetencao(L, S.retValores, S.alunos).length }; }
+  const FE = pode.fin ? S.finEv : null, brl0 = v => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+  const kpi = (l, v, d, cls, ir) => `<div class="pn kpi ${ir ? 'cl' : ''}" ${ir ? `data-ir="${ir}"` : ''}><div class="l">${l}</div><div class="n ${cls || ''}">${v}</div><div class="d">${d}</div></div>`;
+  const kp = [];
+  if (pode.ev) { kp.push(kpi('Próximo evento', prox ? difDias(prox.data, hj) + ' dias' : '—', prox ? esc(prox.nome) + ' · ' + ddmm(prox.data) : 'nenhum agendado', '', 'eventos'));
+    kp.push(kpi('Alertas de eventos', AL.length, urg.length ? `<b style="color:var(--bad)">${urg.length} urgente${urg.length > 1 ? 's' : ''}</b>` : 'nenhum urgente', urg.length ? 'bad' : AL.length ? 'warn' : '', 'eventos'));
+    kp.push(kpi('Tarefas', atr.length ? atr.length + ' atrasada' + (atr.length > 1 ? 's' : '') : 'em dia', `${sem7.length} vencem nos próximos 7 dias`, atr.length ? 'bad' : '', 'tarefas')); }
+  if (pode.al) { kp.push(kpi('Alunos ativos', at.length, `${S.alunos.length - at.length} trancados${novos ? ' · ' + novos + ' novos em 30 dias' : ''}`, '', 'alunos'));
+    if (RT) kp.push(kpi('Permanência', RT.perm + '%', `${RT.sem}º semestre · ${RT.saiu} saíram`, RT.perm >= 95 ? 'ok' : RT.perm >= 90 ? 'warn' : 'bad', 'retencao')); }
+  if (FE) kp.push(kpi('Resultado dos eventos 2026', brl0(FE.receita - FE.despesa), `receita ${brl0(FE.receita)} · despesa ${brl0(FE.despesa)}`, FE.receita - FE.despesa >= 0 ? 'ok' : 'bad', 'financeiro'));
+  // Precisa de atenção: tudo que pede ação, de todas as áreas liberadas
+  const at2 = [];
+  urg.forEach(a => at2.push(['Urgente', a.ev ? a.ev.nome : 'Eventos', a.txt, 'eventos']));
+  AL.filter(a => a.nivel !== 'Erro').slice(0, 3).forEach(a => at2.push(['Atenção', a.ev ? a.ev.nome : 'Eventos', a.txt, 'eventos']));
+  if (rk.length) at2.push(['Atenção', 'Alunos', `${rk.length} aluno${rk.length > 1 ? 's' : ''} com frequência baixa ou faltas seguidas`, 'alunos:atencao']);
+  if (RT && RT.risco) at2.push(['Atenção', 'Retenção', `${RT.risco} aluno${RT.risco > 1 ? 's' : ''} sinalizaram que podem sair`, 'retencao']);
+  if (RT && RT.pontos) at2.push(['Atenção', 'Retenção', `${RT.pontos} pontos de atenção na planilha da Secretaria`, 'retencao']);
+  if (rev.length) at2.push(['Atenção', 'Alunos', `${rev.length} cadastro${rev.length > 1 ? 's' : ''} a revisar no Emusys`, 'alunos:revisar']);
+  const blocoEventos = pode.ev && E.length ? `<div class="pn"><div class="pn-h"><h2>Eventos</h2><div class="r"><button class="btn sm" data-ir="eventos">Abrir</button></div></div>${E.map(e => { const TE = tarefasDe(e.id), f = TE.filter(t => !aberta(t)).length, a = TE.filter(atrasada).length, dd = difDias(e.data, hj);
+      return `<div class="alr cl" data-ev="${e.id}" style="padding:12px 16px"><div style="flex:1;min-width:0"><div class="tt"><i class="evdot" style="background:${COR_EV[e.tipo]}"></i>${esc(e.nome)} <span style="color:var(--mute);font-weight:500">· ${ddmm(e.data)}</span></div>
+      <div class="bar" style="margin-top:7px"><i style="width:${TE.length ? Math.round(100 * f / TE.length) : 0}%;background:${COR_EV[e.tipo]}"></i></div><div class="dd" style="margin-top:4px">${f} de ${TE.length} tarefas${a ? ` · <b style="color:var(--bad)">${a} atrasada${a > 1 ? 's' : ''}</b>` : ''} · ${e.local ? esc(e.local) : '<span style="color:var(--bad)">local a definir</span>'}</div></div>
+      <div style="text-align:right;margin-left:14px"><div style="font-size:20px;font-weight:750;line-height:1">${dd >= 0 ? dd : '✓'}</div><div style="font-size:11px;color:var(--mute)">${dd >= 0 ? 'dias' : 'feito'}</div></div></div>`; }).join('')}</div>` : '';
+  const blocoAtencao = `<div class="pn"><div class="pn-h"><h2>Precisa de atenção</h2></div>${at2.length ? `<table class="tb">${at2.slice(0, 9).map(([n, area, txt, ir]) => `<tr class="cl" data-ir="${ir}"><td style="width:92px"><span class="pill ${n === 'Urgente' ? 'p-bad' : 'p-warn'}">${n}</span></td><td style="white-space:nowrap;color:var(--soft);width:120px">${esc(area)}</td><td><b>${esc(txt)}</b></td></tr>`).join('')}</table>` : '<div class="pn-b"><span class="pill p-ok">Tudo em ordem</span></div>'}</div>`;
+  const blocoMinhas = pode.ev ? `<div class="pn"><div class="pn-h"><h2>Minhas tarefas</h2><div class="r" style="font-size:12px;color:var(--mute)">atrasadas e próximas 3 semanas</div></div>${minhas.length ? `<table class="tb">${minhas.slice(0, 8).map(t => `<tr class="cl" data-td="${t.id}"><td><div style="font-weight:550">${esc(t.titulo)}</div><div style="font-size:11.5px;color:var(--mute)"><i class="evdot" style="background:${COR_EV[(evDe(t.eventoId) || {}).tipo]}"></i>${esc((evDe(t.eventoId) || {}).nome || '')}</div></td><td style="white-space:nowrap;width:90px"><b>${ddmm(t.data)}</b> <span style="color:var(--mute);font-size:12px">${dsem(t.data)}</span></td><td style="width:110px">${pillTarefa(t)}</td></tr>`).join('')}</table>${minhas.length > 8 ? `<div class="pn-b" style="font-size:12.5px"><a href="#" id="verMinhas">Ver todas as ${minhas.length}</a></div>` : ''}` : '<div class="pn-b" style="color:var(--mute);font-size:13px">Nenhuma tarefa sua nas próximas 3 semanas.</div>'}</div>` : '';
+  const blocoFin = FE ? `<div class="pn cl" data-ir="financeiro"><div class="pn-h"><h2>Eventos 2026 · resultado</h2><div class="r" style="font-size:12px;color:var(--mute)">planilha financeira${FE.gerado ? ' · ' + esc(String(FE.gerado).slice(8, 10) + '/' + String(FE.gerado).slice(5, 7) + ' ' + String(FE.gerado).slice(11, 16)) : ''}</div></div><div class="pn-b">${(() => { const mx = Math.max(1, ...FE.eventos.map(e => Math.abs(e.resultado))); return FE.eventos.slice(0, 7).map(e => `<div style="display:grid;grid-template-columns:150px 1fr 96px;gap:10px;align-items:center;margin:7px 0;font-size:13px"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.nome)}</span><span style="height:10px;border-radius:5px;background:var(--chip);position:relative"><i style="position:absolute;left:0;top:0;bottom:0;border-radius:5px;width:${Math.round(100 * Math.abs(e.resultado) / mx)}%;background:${e.resultado >= 0 ? '#16A34A' : '#C0262D'}"></i></span><b style="text-align:right;color:${e.resultado >= 0 ? 'inherit' : 'var(--bad)'}">${brl0(e.resultado)}</b></div>`).join(''); })()}</div></div>` : '';
+  const blocoRet = RT ? `<div class="pn cl" data-ir="retencao"><div class="pn-h"><h2>Retenção · ${RT.sem}º semestre</h2></div><div class="pn-b"><div class="g" style="grid-template-columns:repeat(4,1fr);gap:10px;text-align:center">
+    <div><div style="font-size:22px;font-weight:750">${RT.total ? Math.round(100 * RT.feito / RT.total) : 0}%</div><div class="dd">contato feito</div></div><div><div style="font-size:22px;font-weight:750;color:#B45309">${RT.aguard}</div><div class="dd">aguardando</div></div>
+    <div><div style="font-size:22px;font-weight:750;color:var(--bad)">${RT.risco}</div><div class="dd">risco de saída</div></div><div><div style="font-size:22px;font-weight:750">${RT.nota == null ? '—' : RT.nota.toFixed(1).replace('.', ',')}</div><div class="dd">satisfação</div></div></div></div></div>` : '';
+  const blocoAniv = pode.al && at.length ? `<div class="pn"><div class="pn-h"><h2>Aniversariantes de ${MESES[mes - 1]}</h2><div class="r"><button class="btn sm" data-go="aniv">Ver todos</button></div></div>${aniv.length ? `<table class="tb">${aniv.slice(0, 6).map(a => `<tr class="cl" data-al="${a.id}"><td style="width:46px"><b>${pad(a.anivDia)}</b></td><td>${esc(a.nome)}</td><td style="color:var(--soft)">${esc(cursosAt(a).map(c => c.curso).join(', '))}</td></tr>`).join('')}</table>` : '<div class="pn-b" style="color:var(--mute)">Ninguém faz aniversário este mês.</div>'}</div>` : '';
+  const hero = `<div class="rhero" style="margin-bottom:16px"><div class="rh-logo"><img src="logo-neon.png" alt="Neon"></div><div class="rh-tx"><div class="rh-eb">Neon Escola de Música · Painel</div><h1>Olá, ${nome1}</h1>
+    <div class="rh-ln">${dataLonga} · ${urg.length ? `<span class="rh-pill bad">${urg.length} ponto${urg.length > 1 ? 's' : ''} urgente${urg.length > 1 ? 's' : ''}</span>` : '<span class="rh-pill ok">Nada urgente</span>'}${minhas.length ? ` <span class="rh-pt">${minhas.length} tarefa${minhas.length > 1 ? 's' : ''} sua${minhas.length > 1 ? 's' : ''} nas próximas semanas</span>` : ''}</div>
+    <div class="rh-dt">${pode.al && S.meta ? 'Emusys sincronizado em ' + dataHora(S.meta.em) : ''}${pode.al && S.meta && pode.ev ? ' · ' : ''}${pode.ev ? 'eventos e tarefas ao vivo' : ''}</div></div>
+    ${prox ? `<div style="text-align:center;padding:0 10px"><div style="font-size:40px;font-weight:800;line-height:1">${difDias(prox.data, hj)}</div><div style="font-size:12px;color:#A9ADD6">dias para o ${esc(prox.nome)}</div></div>` : ''}</div>`;
+  const col = (...b) => b.filter(Boolean).join('');
+  M().innerHTML = hero + (kp.length ? `<div class="g" style="grid-template-columns:repeat(${Math.min(kp.length, 6)},minmax(0,1fr));margin-bottom:16px">${kp.join('')}</div>` : '') +
+    `<div class="g c11" style="align-items:start">${col(`<div style="display:grid;gap:16px">${col(blocoAtencao, blocoMinhas)}</div>`, `<div style="display:grid;gap:16px">${col(blocoEventos, blocoFin, blocoRet, blocoAniv)}</div>`)}</div>` +
+    (!pode.ev && !pode.al ? '<div class="pn empty" style="margin-top:16px">Os módulos liberados para você aparecem no menu.</div>' : '');
+  M().querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const [pg, sub] = b.dataset.ir.split(':'); S.page = pg; S.sub = sub || 'visao'; S.evId = null; render(); window.scrollTo(0, 0); });
+  M().querySelectorAll('[data-ev]').forEach(c => c.onclick = () => { S.page = 'eventos'; S.evId = c.dataset.ev; S.evSub = 'tarefas'; render(); window.scrollTo(0, 0); });
+  M().querySelectorAll('[data-td]').forEach(r => r.onclick = () => gavetaTarefa(S.tarefas.find(x => x.id === r.dataset.td)));
   M().querySelectorAll('[data-go]').forEach(b => b.onclick = () => { S.page = 'alunos'; S.sub = b.dataset.go; render(); });
   M().querySelectorAll('[data-al]').forEach(r => r.onclick = () => gavetaAluno(r.dataset.al));
+  if ($('#verMinhas')) $('#verMinhas').onclick = ev => { ev.preventDefault(); S.page = 'tarefas'; S.tf = Object.assign(S.tf || {}, { periodo: 'abertas', minhas: true }); render(); };
 }
 
 /* ---------- Alunos e turmas ---------- */
@@ -675,7 +727,7 @@ async function semearEventos() {
     MODELO_PADRAO.filter(m => serveTipo(m, e.tipo)).forEach((m, i) => { n++; b.set(F.doc(db, 'tarefas', e.id + '-' + m.id), assina({ eventoId: e.id, modeloId: m.id, f: m.f, titulo: m.t, ancora: m.a, dias: m.d, papel: m.p, data: prazoT(ev, m.id, m.a, m.d), status: 'aberta', manual: false, responsavel: '', nota: '', ordem: i })); });
     auditDoc(b, 'eventos', 'Criou evento', e.nome, '', `${MODELO_PADRAO.filter(m => serveTipo(m, e.tipo)).length} tarefas`); });
   auditDoc(b, 'config', 'Definiu modelo e papéis', 'Eventos', '', 'Sugestão inicial');
-  try { await b.commit(); S.eventos = null; S.audit = null; toast(`4 eventos e ${n} tarefas criados`); render(); } catch (e) { toast('Não foi possível criar: ' + e.message); }
+  try { await b.commit(); S.eventos = null; S.modelo = null; S.audit = null; toast(`4 eventos e ${n} tarefas criados`); render(); } catch (e) { toast('Não foi possível criar: ' + e.message); }
 }
 
 /* ---------- página do evento ---------- */
