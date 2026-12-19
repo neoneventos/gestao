@@ -18,16 +18,18 @@ Sistema próprio da Neon Escola de Música (São Bernardo do Campo) para a gest�
 - As permissões valem no banco de dados, não só na tela.
 
 ## Navegação
+- Ao explicar um caminho, use sempre o caminho completo como aparece na tela: grupo do menu › item do menu › aba. Exemplo: Gestão de eventos › Eventos › aba Lixeira.
 - O menu lateral tem três grupos: Gestão de eventos (Eventos, Tarefas, Cronograma, Inscrições, Financeiro), Gestão administrativa (Painel, Alunos e turmas, Retenção 2026) e Sistema (Registro de ações, Configurações). Itens "em breve" ainda não existem.
 - Menu recolhível: no rodapé do menu, "« Recolher menu" deixa só os ícones; "»" abre de novo. Passando o mouse num ícone aparece o nome. A escolha fica salva no navegador.
 - Voltar: clicar com o botão esquerdo e o direito do mouse ao mesmo tempo volta para a tela anterior (como no Emusys). Se houver uma ficha lateral aberta, o primeiro gesto fecha a ficha. O botão voltar do navegador também funciona.
 - Tema claro ou escuro: botão de lua no topo.
 - Quando uma mudança no sistema é publicada, ela pode levar até 10 minutos para aparecer. Recarregue com Cmd+Shift+R (Mac) ou Ctrl+Shift+R (Windows).
 
-## Eventos (Gestão de eventos › Eventos)
+## Eventos (menu: Gestão de eventos › Eventos)
+- A tela Eventos tem as abas "Visão geral", "Modelo e papéis" e, para o Administrador, "Lixeira".
 - Visão geral: cartões de cada evento (dias que faltam, local, andamento das tarefas, próxima tarefa), indicadores, Central de alertas e Linha do tempo do ano.
 - Eventos de 2027 cadastrados: Neon Festival (20/06), Recital de Gala (26/09), Vídeo Clipe Kids (lançamento online; gravações no 1º semestre) e Espetáculo Neon (28/11). As datas oficiais são as que estão no sistema.
-- Novo evento (só Administrador): botão "+ Novo evento". Escolha nome, tipo, data, período de inscrição (opcional), local e observações. Tipos: Festival, Recital, Espetáculo, Videoclipe e Outro.
+- Novo evento (só Administrador): em Gestão de eventos › Eventos, botão "+ Novo evento", no canto superior direito. Escolha nome, tipo, data, período de inscrição (opcional), local e observações. Tipos: Festival, Recital, Espetáculo, Videoclipe e Outro.
 - Tipo Outro serve para workshop, oficina, show externo e eventos menores: cria uma lista enxuta de tarefas básicas e encolhe os prazos para a antecedência informada (por exemplo, 45 dias de preparação). Sem datas de inscrição, as tarefas de inscrição não são criadas.
 - No Videoclipe, a data do evento é o lançamento, e existe um campo "Gravação". As tarefas de produção ficam sem prazo até a gravação ser marcada.
 - Página do evento: clique no cartão. Abas: Tarefas, Onde paramos e Dados do evento. O botão "‹ Eventos" volta para a lista.
@@ -48,7 +50,8 @@ Sistema próprio da Neon Escola de Música (São Bernardo do Campo) para a gest�
 - Tela Tarefas (menu): todas as tarefas de todos os eventos, com filtros Atrasadas, Próximos 7 dias, Próximos 30 dias, Todas abertas e Feitas, por papel, por evento e "Só as minhas".
 - Tarefa atrasada aparece com selo vermelho e uma marca vermelha na lateral da linha.
 
-## Modelo e papéis (Eventos › Modelo e papéis)
+## Modelo e papéis
+- Para abrir: Gestão de eventos › Eventos › aba "Modelo e papéis".
 - Papéis: Direção executiva, Direção de eventos, Pedagógico, Administrativo e Secretaria. Cada papel tem uma pessoa definida, usada como responsável padrão das tarefas.
 - Modelo de tarefas: título, prazo em dias (negativo = antes da âncora), âncora e papel de cada tarefa do modelo. Mudanças no modelo valem para eventos criados depois; não mudam eventos já criados.
 - Só o Administrador altera papéis e modelo.
@@ -72,8 +75,10 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 - Barra clara: período de trabalho, da primeira tarefa até o evento. Barra média: inscrições. Barra escura: reta final (cerca de 4 semanas de ensaios e produção). Losango: dia do evento (no videoclipe, o lançamento). Linha vermelha tracejada: hoje.
 - Barras escuras de eventos diferentes que se encostam indicam choque de equipe.
 
-## Lixeira (Eventos › Lixeira, só Administrador)
-- Excluir evento: aba Dados do evento › "Excluir evento". Excluir tarefa: abrir a tarefa › "Excluir".
+## Lixeira (só Administrador)
+- Para abrir a Lixeira: no menu lateral, clique em Gestão de eventos › Eventos e depois na aba "Lixeira", ao lado das abas "Visão geral" e "Modelo e papéis". A aba só aparece para o Administrador. A Lixeira não é um item do menu lateral.
+- Excluir evento: Gestão de eventos › Eventos › clique no cartão do evento › aba "Dados do evento" › botão "Excluir evento", no canto inferior esquerdo. Excluir tarefa: clique no nome da tarefa › botão "Excluir" no rodapé da ficha.
+- Restaurar: na aba Lixeira, botão "Restaurar" na linha do item.
 - Nada é apagado de verdade: o item vai para a Lixeira, com quem excluiu e quando, e volta com "Restaurar". Um evento restaurado volta com as tarefas dele.
 - Edições comuns (mudar data, local, situação) não têm botão de desfazer; o Registro de ações mostra o valor antigo e o novo para refazer à mão.
 
