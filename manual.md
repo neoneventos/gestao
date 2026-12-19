@@ -12,7 +12,7 @@ Sistema próprio da Neon Escola de Música (São Bernardo do Campo) para a gest�
 ## Perfis e permissões
 - Administrador: acesso total, inclusive usuários, permissões, datas de eventos, modelo de tarefas e Lixeira.
 - Gestor: toca eventos, tarefas e inscrições; vê financeiro, alunos e o registro de ações. Não muda datas de eventos, prazos nem responsáveis das tarefas.
-- Recepção: cuida de inscrições e pagamentos; vê eventos, tarefas e alunos; não vê financeiro.
+- Recepção: cuida de inscrições e pagamentos; marca como feitas e anota as próprias tarefas (por exemplo, as da Secretaria); vê eventos e alunos; não vê financeiro.
 - Cada módulo tem três níveis: Nenhum (o módulo some do menu), Ver (só consulta) e Editar.
 - O Administrador pode ajustar o nível de um módulo para uma pessoa específica em Configurações › Permissões por módulo. Ajustes aparecem marcados.
 - As permissões valem no banco de dados, não só na tela.
@@ -55,6 +55,7 @@ Sistema próprio da Neon Escola de Música (São Bernardo do Campo) para a gest�
 - Tarefa que não serve para aquele evento: clique no nome da tarefa e, no campo "Situação", escolha "Não se aplica". Esse é o caminho recomendado; excluir a tarefa é só para o Administrador.
 - Nova tarefa: na aba Tarefas do evento, botão "+ Tarefa" (quem tem Editar em Tarefas).
 - Responsável: por padrão é a pessoa do papel da tarefa (definida em Modelo e papéis). O Administrador pode colocar um responsável específico numa tarefa.
+- "Só as minhas" e "Minhas tarefas" reconhecem a pessoa pelo primeiro nome e por apelido: um papel escrito "Ju e Isa" aparece para a Juliana e para a Isabela.
 - Tela Tarefas (menu): todas as tarefas de todos os eventos, com filtros Atrasadas, Próximos 7 dias, Próximos 30 dias, Todas abertas e Feitas, por papel, por evento e "Só as minhas".
 - Tarefa atrasada aparece com selo vermelho e uma marca vermelha na lateral da linha.
 
@@ -98,7 +99,7 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 ## Painéis (um em cada grupo do menu)
 - Existem dois painéis: Gestão de eventos › Painel (painel de eventos) e Gestão administrativa › Painel (painel administrativo). Depois do login, o sistema abre no último painel que você usou.
 - Os indicadores são clicáveis e levam à tela de cada um. A lista "Precisa de atenção" junta o que pede ação naquela área; clique numa linha para ir ao lugar certo.
-- Painel de eventos: próximo evento (contagem regressiva), alertas de eventos, tarefas (atrasadas e que vencem em 7 dias), resultado dos eventos de 2026 (só para quem tem Financeiro), "Minhas tarefas" (suas tarefas atrasadas e das próximas 3 semanas), andamento de cada evento e resultado de 2026 por evento. O resultado vem da planilha Controle Financeiro Eventos 2026.
+- Painel de eventos: próximo evento (contagem regressiva), alertas de eventos, tarefas (atrasadas e que vencem em 7 dias), resultado dos eventos de 2026 (só para quem tem Financeiro), "Minhas tarefas" (suas tarefas atrasadas e das próximas 3 semanas; se não houver nenhuma nessa janela, mostra as próximas 5), andamento de cada evento e resultado de 2026 por evento. O resultado vem da planilha Controle Financeiro Eventos 2026.
 - Painel administrativo: alunos ativos, matrículas, Neon × Domicílio, alunos que pedem atenção, permanência da retenção, cadastros a revisar, resumo da retenção do semestre e aniversariantes do mês.
 
 ## Alunos e turmas
