@@ -23,7 +23,12 @@ Sistema próprio da Neon Escola de Música (São Bernardo do Campo) para a gest�
 - Menu recolhível: no rodapé do menu, "« Recolher menu" deixa só os ícones; "»" abre de novo. Passando o mouse num ícone aparece o nome. A escolha fica salva no navegador.
 - Voltar: clicar com o botão esquerdo e o direito do mouse ao mesmo tempo volta para a tela anterior (como no Emusys). Se houver uma ficha lateral aberta, o primeiro gesto fecha a ficha. O botão voltar do navegador também funciona.
 - Tema claro ou escuro: botão de lua no topo.
-- Quando uma mudança no sistema é publicada, ela pode levar até 10 minutos para aparecer. Recarregue com Cmd+Shift+R (Mac) ou Ctrl+Shift+R (Windows).
+- Quanto tempo cada coisa leva para aparecer:
+  - O que você salva no sistema (tarefa feita, local, anotação, novo evento) aparece na hora. Se outra pessoa estiver com a tela aberta, ela vê ao recarregar a página.
+  - Dados do Emusys: até 1 hora (sincronização de hora em hora).
+  - Planilhas do OneDrive (Retenção 2026 e Financeiro): até 10 minutos depois de salvar a planilha.
+  - Novas versões do próprio sistema (telas e funções novas): até 10 minutos depois de publicadas. Recarregue com Cmd+Shift+R (Mac) ou Ctrl+Shift+R (Windows).
+- Se algo que você salvou não aparece: recarregue a página. Se aparecer uma mensagem "Não foi possível salvar", a alteração não foi gravada; normalmente é falta de permissão para aquela ação.
 
 ## Eventos (menu: Gestão de eventos › Eventos)
 - A tela Eventos tem as abas "Visão geral", "Modelo e papéis" e, para o Administrador, "Lixeira".
@@ -59,8 +64,8 @@ Sistema próprio da Neon Escola de Música (São Bernardo do Campo) para a gest�
 
 ## Central de alertas
 Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar certo. Alertas possíveis:
-- Tarefas atrasadas em um evento.
-- Local ainda não definido perto do prazo.
+- Tarefas atrasadas em um evento. O que fazer: clique no alerta para abrir as tarefas do evento, conclua ou atualize a situação de cada uma e anote o motivo do atraso na própria tarefa.
+- Local ainda não definido perto do prazo. O que fazer: quando o local for fechado, preencha o campo "Local" em Dados do evento; enquanto isso, registre as tentativas em "Onde paramos".
 - Data de gravação do videoclipe não definida.
 - Meta de lucro não registrada perto da abertura das inscrições (é só um aviso; não bloqueia nada).
 - Abertura ou fechamento das inscrições em mês de férias (janeiro ou julho).
@@ -69,7 +74,7 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 - Prazos fora de ordem: tarefas de definição caindo depois da abertura das inscrições. O Administrador corrige com um clique no alerta.
 - Reta final junto com outro evento: ensaios e produção de dois eventos ao mesmo tempo.
 - Inscrições abertas durante a reta final de outro evento: a Secretaria cuida das duas frentes ao mesmo tempo.
-- Semana carregada: muitas tarefas do mesmo papel na mesma semana, em eventos diferentes.
+- Semana carregada: muitas tarefas do mesmo papel na mesma semana, em eventos diferentes. O que fazer: clique no alerta, que abre a tela Tarefas filtrada naquela semana; veja o que dá para adiantar; peça ao Administrador para redistribuir responsáveis (abrindo a tarefa e mudando o campo "Responsável") ou ajustar prazos; registre a combinação em "Onde paramos" do evento.
 
 ## Linha do tempo
 - Cada linha é um evento, em ordem de data. O tempo corre da esquerda para a direita.
