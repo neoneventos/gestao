@@ -16,6 +16,8 @@ service cloud.firestore {
     function ve(m) { return logado() && nivel(m) in ["V", "E"]; }
     function edita(m) { return logado() && nivel(m) == "E"; }
     // Toda gravação leva quem fez e o horário do servidor (não dá para falsificar).
+    function admin() { return logado() && eu().perfil == "admin"; }
+    function mudou(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasAny(campos); }
     function assinada() { return request.resource.data.atualizadoPor == em() && request.resource.data.atualizadoEm == request.time; }
 
     match /usuarios/{email} {
@@ -30,9 +32,27 @@ service cloud.firestore {
     }
 
     // Dados do sistema. Nada é apagado de verdade: "excluir" grava excluido: true.
-    match /eventos/{id}    { allow read: if ve("eventos");    allow create, update: if edita("eventos") && assinada();    allow delete: if false; }
+    // Eventos: datas (que movem os prazos das tarefas) só o Administrador muda.
+    match /eventos/{id} {
+      allow read: if ve("eventos");
+      allow create: if admin() && assinada();
+      allow update: if edita("eventos") && assinada() && (admin() || !mudou(["nome", "tipo", "data", "inscAbre", "inscFecha", "gravacao"]));
+      allow delete: if false;
+    }
+    // Onde paramos: cada um registra em nome próprio, com horário do servidor; ninguém edita depois.
+    match /diario/{id} {
+      allow read: if ve("eventos");
+      allow create: if (edita("eventos") || edita("tarefas")) && request.resource.data.por == em() && request.resource.data.em == request.time;
+      allow update, delete: if false;
+    }
     match /escala/{id}     { allow read: if ve("eventos");    allow create, update: if edita("eventos") && assinada();    allow delete: if false; }
-    match /tarefas/{id}    { allow read: if ve("tarefas");    allow create, update: if edita("tarefas") && assinada();    allow delete: if false; }
+    // Tarefas: quem edita marca situação e anotação; prazo, papel e responsável só o Administrador muda.
+    match /tarefas/{id} {
+      allow read: if ve("tarefas");
+      allow create: if edita("tarefas") && assinada();
+      allow update: if edita("tarefas") && assinada() && (admin() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "nota", "feitaEm", "feitaPor", "atualizadoPor", "atualizadoEm"]));
+      allow delete: if false;
+    }
     match /inscricoes/{id} { allow read: if ve("inscricoes"); allow create, update: if edita("inscricoes") && assinada(); allow delete: if false; }
     match /bandas/{id}     { allow read: if ve("inscricoes"); allow create, update: if edita("inscricoes") && assinada(); allow delete: if false; }
     match /financeiro/{id} { allow read: if ve("financeiro"); allow create, update: if edita("financeiro") && assinada(); allow delete: if false; }

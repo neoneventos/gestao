@@ -97,8 +97,8 @@ F.onAuthStateChanged(auth, u => { S.user = u; S.me = null; S.alunos = null; S.re
 /* ---------- shell ---------- */
 const IC = { retencao: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>', painel: '<path d="M3 13h8V3H3zM13 21h8v-8h-8zM3 21h8v-6H3zM13 11h8V3h-8z"/>', eventos: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', tarefas: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', cronograma: '<path d="M3 6h10M7 12h12M5 18h8"/>', pendencias: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', inscricoes: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', financeiro: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', alunos: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', auditoria: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' };
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
-const PAGES = [['Gestão de eventos', [['eventos', 'Eventos', 1], ['tarefas', 'Tarefas', 1], ['cronograma', 'Cronograma', 1], ['inscricoes', 'Inscrições', 1], ['financeiro', 'Financeiro']]], ['Gestão administrativa', [['painel', 'Painel'], ['alunos', 'Alunos e turmas'], ['retencao', 'Retenção 2026']]], ['Sistema', [['auditoria', 'Registro de ações'], ['config', 'Configurações']]]];
-const PRONTOS = ['painel', 'financeiro', 'alunos', 'retencao', 'auditoria', 'config'];
+const PAGES = [['Gestão de eventos', [['eventos', 'Eventos'], ['tarefas', 'Tarefas'], ['cronograma', 'Cronograma', 1], ['inscricoes', 'Inscrições', 1], ['financeiro', 'Financeiro']]], ['Gestão administrativa', [['painel', 'Painel'], ['alunos', 'Alunos e turmas'], ['retencao', 'Retenção 2026']]], ['Sistema', [['auditoria', 'Registro de ações'], ['config', 'Configurações']]]];
+const PRONTOS = ['painel', 'eventos', 'tarefas', 'financeiro', 'alunos', 'retencao', 'auditoria', 'config'];
 const PAGEMOD = { retencao: 'alunos' };
 const canPage = p => can(PAGEMOD[p] || p);
 function montarShell() {
@@ -117,21 +117,21 @@ function montarShell() {
 }
 function side() {
   $('#snav').innerHTML = PAGES.map(([g, it]) => [g, it.filter(i => canPage(i[0]))]).filter(x => x[1].length).map(([g, it]) => `<div class="sgrp">${g}</div>` + it.map(([k, l, breve]) => `<button class="sl ${S.page === k ? 'on' : ''}" data-p="${k}" title="${esc(l)}${breve ? ' (em breve)' : ''}" ${breve ? 'disabled style="opacity:.5;cursor:default"' : ''}>${ico(k)}<span>${l}</span>${breve ? '<span class="bdg" style="background:#3A3F7A">em breve</span>' : ''}</button>`).join('')).join('');
-  document.querySelectorAll('[data-p]').forEach(b => { if (!b.disabled) b.onclick = () => { S.page = b.dataset.p; S.sub = 'visao'; render(); window.scrollTo(0, 0); }; });
-  const n = { painel: 'Painel', financeiro: 'Financeiro', alunos: 'Alunos e turmas', retencao: 'Retenção 2026', auditoria: 'Registro de ações', config: 'Configurações' };
+  document.querySelectorAll('[data-p]').forEach(b => { if (!b.disabled) b.onclick = () => { S.page = b.dataset.p; S.sub = 'visao'; S.evId = null; render(); window.scrollTo(0, 0); }; });
+  const n = { painel: 'Painel', eventos: S.evId && S.eventos && evDe(S.evId) ? 'Eventos › ' + esc(evDe(S.evId).nome) : 'Eventos', tarefas: 'Tarefas', financeiro: 'Financeiro', alunos: 'Alunos e turmas', retencao: 'Retenção 2026', auditoria: 'Registro de ações', config: 'Configurações' };
   $('#crumb').innerHTML = `Neon Gestão › <b>${n[S.page]}</b>`;
 }
 const M = () => $('#main');
 const header = (t, sub, act) => `<div class="ph"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="act">${act || ''}</div></div>`;
 const carregando = () => { M().innerHTML = '<div class="empty" style="padding:60px">Carregando…</div>'; };
 function render() {
-  const chave = S.page + '|' + (S.page === 'alunos' ? S.sub : '');
-  if (TELA !== 'retencao') { if (S._pop) S._pop = false; else if (!S._chave) history.replaceState({ page: S.page, sub: S.sub, d: 0 }, ''); else if (S._chave !== chave) { S._d = (S._d || 0) + 1; history.pushState({ page: S.page, sub: S.sub, d: S._d }, ''); } }
+  const chave = S.page + '|' + (['alunos', 'eventos'].includes(S.page) ? S.sub : '') + '|' + (S.page === 'eventos' ? (S.evId || '') + (S.evId ? S.evSub || '' : '') : '');
+  if (TELA !== 'retencao') { if (S._pop) S._pop = false; else if (!S._chave) history.replaceState({ page: S.page, sub: S.sub, evId: S.evId || null, evSub: S.evSub || null, d: 0 }, ''); else if (S._chave !== chave) { S._d = (S._d || 0) + 1; history.pushState({ page: S.page, sub: S.sub, evId: S.evId || null, evSub: S.evSub || null, d: S._d }, ''); } }
   S._chave = chave;
   if (S.page !== 'retencao' && document.body.classList.contains('foco')) document.body.classList.remove('foco');
   if (!PRONTOS.includes(S.page) || !canPage(S.page)) S.page = PRONTOS.find(p => canPage(p)) || 'painel';
   side();
-  ({ painel, financeiro, alunos, retencao, auditoria, config })[S.page]();
+  ({ painel, eventos, tarefas, financeiro, alunos, retencao, auditoria, config })[S.page]();
 }
 
 /* ---------- Financeiro (painel financeiro dos eventos, embutido) ---------- */
@@ -146,7 +146,7 @@ function voltar() {
   if ($('#drawer') && $('#drawer').classList.contains('open')) return fecharGaveta();
   if ((S._d || 0) > 0) history.back();
 }
-window.addEventListener('popstate', e => { const st = e.state; if (!st || !S.me) return; S.page = st.page; S.sub = st.sub || 'visao'; S._d = st.d || 0; S._pop = true; fecharGaveta(); render(); window.scrollTo(0, 0); });
+window.addEventListener('popstate', e => { const st = e.state; if (!st || !S.me) return; S.page = st.page; S.sub = st.sub || 'visao'; S.evId = st.evId || null; S.evSub = st.evSub || null; S._d = st.d || 0; S._pop = true; fecharGaveta(); render(); window.scrollTo(0, 0); });
 let acorde = false;
 document.addEventListener('mousedown', e => { if ((e.buttons & 3) === 3) { e.preventDefault(); acorde = true; voltar(); } }, true);
 document.addEventListener('contextmenu', e => { if (acorde || (e.buttons & 1)) { e.preventDefault(); acorde = true; } }, true);
@@ -454,6 +454,346 @@ function gavetaNovoUsuario() {
     const me = S.user.email.toLowerCase(); const dados = { nome, email, funcao, perfil, ativo: true, ajustes: {}, permissoes: efetivas(perfil, {}) };
     const b = F.writeBatch(db); b.set(F.doc(db, 'usuarios', email), Object.assign({}, dados, { atualizadoPor: me, atualizadoEm: F.serverTimestamp() })); auditDoc(b, 'config', 'Adicionou usuário', nome + ' (' + email + ')', '', PROF[perfil].n);
     try { await b.commit(); S.usuarios.push(Object.assign({ id: email }, dados)); S.audit = null; fecharGaveta(); toast('Usuário adicionado'); render(); } catch (e) { toast('Não foi possível salvar: ' + e.message); } };
+}
+
+/* =====================================================================
+   GESTÃO DE EVENTOS · Fase 1: eventos, tarefas por modelo, onde paramos e alertas
+   ===================================================================== */
+const FASES = ['Definição', 'Planejamento', 'Inscrições', 'Repertório e formações', 'Ensaios e produção', 'Semana do evento', 'Dia do evento', 'Pós-evento'];
+const PAPEIS = [['exec', 'Direção executiva'], ['dir', 'Direção de eventos'], ['ped', 'Pedagógico'], ['adm', 'Administrativo'], ['sec', 'Secretaria']];
+const PAPEIS_SUG = { exec: 'Ariel', dir: 'Jefferson Messias', ped: 'Diógenes', adm: 'Amanda Paxiega', sec: 'Ju e Isa' };
+const TIPOS = { festival: 'Festival', recital: 'Recital', espetaculo: 'Espetáculo', clipe: 'Videoclipe' };
+const ANC = { ev: 'data do evento', abre: 'abertura das inscrições', fecha: 'fechamento das inscrições', grav: 'gravação' };
+const ST_T = { aberta: 'A fazer', andamento: 'Em andamento', feita: 'Feita', na: 'Não se aplica' };
+const ST_E = { planejamento: 'Planejamento', inscricoes: 'Inscrições abertas', producao: 'Produção', realizado: 'Realizado', cancelado: 'Cancelado' };
+// Modelo padrão (sugestão inicial; o Administrador ajusta em Eventos › Modelo e papéis).
+// a = âncora do prazo, d = dias em relação à âncora (negativo = antes), p = papel, so = só para esses tipos, f = fase
+const MODELO_PADRAO = [
+  ['t01', 0, 'Definir formato, sessões e público', 'ev', -150, 'dir'], ['t02', 0, 'Buscar e reservar o local (ofício, se for teatro público)', 'ev', -150, 'exec'],
+  ['t03', 0, 'Orçamento previsto por categoria e meta de lucro', 'ev', -140, 'dir'], ['t04', 0, 'Simular preço: inscrição, ingresso, isentos, descontos e taxas', 'ev', -135, 'dir'],
+  ['t05', 0, 'Fechar a tabela de valores da equipe', 'ev', -130, 'dir'], ['t06', 0, 'Primeira visita técnica ao local', 'ev', -120, 'dir'], ['t07', 0, 'Local confirmado por escrito', 'ev', -120, 'exec'],
+  ['t08', 1, 'Reunião de alinhamento: cronograma, técnicos, comunicação e divulgação', 'ev', -110, 'dir'], ['t09', 1, 'Orçar e contratar fornecedores (luz, foto e vídeo, palco, técnico da casa)', 'ev', -100, 'dir'],
+  ['t10', 1, 'Contrato ou aprovação por escrito de cada fornecedor', 'ev', -90, 'dir'], ['t11', 1, 'Plano de comunicação e régua de mensagens', 'abre', -21, 'sec'],
+  ['t15', 1, 'Definir blocos de repertório, níveis e duração máxima', 'abre', -14, 'ped'], ['t12', 1, 'Circular do evento (data, local, valores, prazos, descontos, imagem)', 'abre', -10, 'sec'],
+  ['t13', 1, 'Formulário de inscrição com termo de ciência', 'abre', -7, 'sec'], ['t14', 1, 'Link de ingressos para convidados', 'abre', -7, 'adm'],
+  ['t16', 2, 'Abrir inscrições e enviar o comunicado inicial por perfil de aluno', 'abre', 0, 'sec'], ['t17', 2, 'Lembrete geral para quem ainda não respondeu', 'fecha', -14, 'sec'],
+  ['t18', 2, 'Reforço individual para pendentes e incompletos', 'fecha', -7, 'sec'], ['t19', 2, 'Último aviso de inscrição', 'fecha', -1, 'sec'],
+  ['t20', 2, 'Fechar inscrições e conferir a lista com o Emusys', 'fecha', 0, 'sec'], ['t21', 2, 'Inscrições pagas ou isentas, sem pendência', 'ev', -30, 'adm'],
+  ['t22', 3, 'Escolher repertório por bloco e nível', 'fecha', 3, 'ped'], ['t23', 3, 'Formar as bandas e validar inconsistências', 'fecha', 7, 'ped'],
+  ['t24', 3, 'Conferir a duração de cada sessão contra o teto', 'fecha', 9, 'ped'], ['t25', 3, 'Avisar os professores das músicas e formações', 'fecha', 10, 'ped'],
+  ['t26', 3, 'Montar a grade de ensaios e lançar no Emusys', 'ev', -32, 'sec'], ['t27', 3, 'Suporte de palco: quem toca cada parte, timbres e afinações', 'ev', -30, 'ped'],
+  ['t28', 4, 'Começar os ensaios, com controle de presença', 'ev', -28, 'ped'], ['t29', 4, 'Segunda visita técnica, com os fornecedores', 'ev', -25, 'dir'],
+  ['t30', 4, 'Input list, mapa de palco, backline, cabos e energia', 'ev', -21, 'dir'], ['t31', 4, 'Pedir reforço de segurança (GCM)', 'ev', -21, 'exec', ['espetaculo']],
+  ['t32', 4, 'Cronograma do show (roteiro e visão dos apresentadores)', 'ev', -18, 'dir'], ['t33', 4, 'Escala do dia com chegada, almoço e janta de cada pessoa', 'ev', -14, 'dir'],
+  ['t34', 4, 'Materiais: pulseiras, backdrop, brindes, pilhas', 'ev', -14, 'adm'], ['t35', 4, 'Transporte de equipe e equipamento', 'ev', -10, 'adm'],
+  ['t36', 4, 'Comunicado final aos alunos: chegada, figurino, o que levar', 'ev', -10, 'sec'], ['t52', 4, 'Contratar a recreação infantil', 'ev', -45, 'adm', ['festival']],
+  ['t53', 4, 'Entrevistadora e backdrop do Recital', 'ev', -45, 'dir', ['recital']],
+  ['t37', 5, 'Confirmar fornecedores, horários e técnicos da casa', 'ev', -3, 'dir'], ['t38', 5, 'Checklist técnico: tablets, SSD de gravação, pilhas, cena da mesa', 'ev', -2, 'dir'],
+  ['t39', 5, 'Cópia offline do cronograma e QR Code para a equipe', 'ev', -2, 'dir'], ['t40', 5, 'Lembrete com o horário exato para alunos e famílias', 'ev', -2, 'sec'], ['t41', 5, 'Ensaio geral', 'ev', -1, 'ped'],
+  ['t42', 6, 'Chegada da equipe e montagem de palco e luz', 'ev', 0, 'dir'], ['t43', 6, 'Passagem de som e luz antes da abertura', 'ev', 0, 'dir'],
+  ['t44', 6, 'Recepção de alunos e convidados no horário', 'ev', 0, 'sec'], ['t45', 6, 'Execução e gravação do show', 'ev', 0, 'dir'], ['t46', 6, 'Desmontagem e checklist de encerramento', 'ev', 0, 'dir'],
+  ['t47', 7, 'Enviar a pesquisa de satisfação', 'ev', 1, 'sec'], ['t48', 7, 'Pagar a equipe conforme a tabela', 'ev', 5, 'adm'],
+  ['t49', 7, 'Lançar despesas e receitas finais no Controle Financeiro', 'ev', 7, 'dir'], ['t50', 7, 'Publicar fotos e vídeos', 'ev', 10, 'sec'], ['t51', 7, 'Comparar o resultado com a meta e registrar lições', 'ev', 15, 'dir'],
+].map(([id, f, t, a, d, p, so]) => ({ id, f, t, a, d, p, so: so || null, nao: ['clipe'] })).concat([
+  ['c01', 0, 'Definir música, arranjo e turma do clipe', 'grav', -75, 'ped'], ['c02', 0, 'Orçamento, meta de lucro e preço da participação', 'grav', -70, 'dir'],
+  ['c03', 1, 'Fechar equipe de áudio e vídeo (contratos)', 'grav', -60, 'dir'], ['c04', 2, 'Abrir inscrições do clipe', 'abre', 0, 'sec'], ['c05', 2, 'Fechar inscrições do clipe', 'fecha', 0, 'sec'],
+  ['c06', 3, 'Roteiro, locação e figurino', 'grav', -30, 'dir'], ['c07', 4, 'Começar os ensaios do clipe', 'grav', -21, 'ped'],
+  ['c08', 4, 'Comunicado aos pais: data, horário, figurino e autorização de imagem', 'grav', -10, 'sec'], ['c09', 5, 'Gravação do áudio', 'grav', -3, 'dir'],
+  ['c10', 6, 'Gravação do vídeo', 'grav', 0, 'dir'], ['c11', 7, 'Edição e mixagem', 'grav', 45, 'dir'], ['c12', 7, 'Aprovação final do clipe', 'ev', -30, 'dir'],
+  ['c13', 7, 'Material de divulgação do lançamento', 'ev', -14, 'sec'], ['c14', 7, 'Lançamento online', 'ev', 0, 'sec'], ['c15', 7, 'Resultados e lições do clipe', 'ev', 15, 'dir'],
+].map(([id, f, t, a, d, p]) => ({ id, f, t, a, d, p, so: ['clipe'], nao: null })));
+// Sugestão inicial dos eventos de 2027 (datas do calendário aprovado; locais a definir)
+const EVENTOS_2027 = [
+  { id: 'festival-2027', nome: 'Neon Festival', tipo: 'festival', data: '2027-06-20', inscAbre: '2027-03-15', inscFecha: '2027-05-06', obs: 'Superstars + Family Time + Práticas de Banda, num dia só.' },
+  { id: 'recital-2027', nome: 'Recital de Gala', tipo: 'recital', data: '2027-09-26', inscAbre: '2027-06-01', inscFecha: '2027-08-12', obs: '' },
+  { id: 'espetaculo-2027', nome: 'Espetáculo Neon', tipo: 'espetaculo', data: '2027-11-28', inscAbre: '2027-06-01', inscFecha: '2027-10-14', obs: 'Sessões Kids e Teens & Adultos.' },
+  { id: 'clipe-2027', nome: 'Vídeo Clipe Kids', tipo: 'clipe', data: '2027-12-08', inscAbre: '2027-03-15', inscFecha: '2027-04-15', gravacao: '', obs: 'Data = lançamento online. Gravações no 1º semestre.' },
+];
+const COR_EV = { festival: '#7C3AED', recital: '#0E7490', espetaculo: '#4F46E5', clipe: '#DB2777' };
+
+/* ---------- datas ---------- */
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const deIso = s => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const somaDias = (s, n) => { const d = deIso(s); if (!d) return ''; d.setDate(d.getDate() + n); return iso(d); };
+const hojeIso = () => iso(new Date());
+const difDias = (a, b) => Math.round((deIso(a) - deIso(b)) / 864e5);
+const ddmm = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : '—';
+const ddmmaa = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '—';
+const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const dsem = s => s ? DSEM[deIso(s).getDay()] : '';
+const ancoraData = (ev, a) => ({ ev: ev.data, abre: ev.inscAbre, fecha: ev.inscFecha, grav: ev.gravacao })[a] || '';
+const prazoDe = (ev, a, d) => { const b = ancoraData(ev, a); return b ? somaDias(b, d) : ''; };
+const serveTipo = (m, tipo) => (!m.so || m.so.includes(tipo)) && (!m.nao || !m.nao.includes(tipo));
+const isAdmin = () => S.me && S.me.perfil === 'admin';
+const assina = o => Object.assign(o, { atualizadoPor: S.user.email.toLowerCase(), atualizadoEm: F.serverTimestamp() });
+const papelNome = p => (PAPEIS.find(x => x[0] === p) || ['', p || '—'])[1];
+const quem = t => t.responsavel || (S.papeis || {})[t.papel] || '';
+const aberta = t => t.status !== 'feita' && t.status !== 'na';
+const atrasada = t => aberta(t) && t.data && t.data < hojeIso();
+
+/* ---------- carga ---------- */
+async function carregarEventos(forcar) {
+  if (S.eventos && !forcar) return;
+  const [se, st, sc] = await Promise.all([F.getDocs(F.collection(db, 'eventos')), can('tarefas') ? F.getDocs(F.collection(db, 'tarefas')) : { docs: [] }, Promise.all(['modelo', 'papeis'].map(k => F.getDoc(F.doc(db, 'config', k))))]);
+  S.eventos = se.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(e => !e.excluido).sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+  S.tarefas = st.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(t => !t.excluido);
+  S.modelo = sc[0].exists() ? sc[0].data().tarefas : MODELO_PADRAO;
+  S.papeis = sc[1].exists() ? sc[1].data().papeis : {};
+}
+const tarefasDe = id => S.tarefas.filter(t => t.eventoId === id).sort((a, b) => a.f - b.f || (a.data || '9').localeCompare(b.data || '9') || (a.ordem || 0) - (b.ordem || 0));
+const evDe = id => S.eventos.find(e => e.id === id);
+
+/* ---------- monitor de alertas: tudo que pode estourar sem a gente ver ---------- */
+function alertasEventos() {
+  const A = [], hj = hojeIso(), add = (nivel, ev, txt, dica, ir) => A.push({ nivel, ev, txt, dica, ir });
+  const ativos = S.eventos.filter(e => e.status !== 'cancelado' && e.status !== 'realizado');
+  ativos.forEach(e => {
+    const T = tarefasDe(e.id), atr = T.filter(atrasada);
+    if (atr.length) add('Erro', e, `${atr.length} ${atr.length === 1 ? 'tarefa atrasada' : 'tarefas atrasadas'}`, 'A mais antiga: ' + atr.sort((a, b) => a.data.localeCompare(b.data))[0].titulo, 'tarefas');
+    const ate = difDias(e.data, hj);
+    if (!e.local && ate <= 150) add(ate <= 120 ? 'Erro' : 'Atenção', e, 'Local ainda não definido', `Faltam ${ate} dias. O modelo pede o local confirmado até ${ddmm(somaDias(e.data, -120))}.`, 'dados');
+    if (e.tipo === 'clipe' && !e.gravacao) add('Atenção', e, 'Data de gravação não definida', `${T.filter(t => !t.data).length} tarefas de produção estão sem prazo até a data ser marcada.`, 'dados');
+    if (e.metaLucro == null && e.inscAbre && difDias(e.inscAbre, hj) <= 21) add('Atenção', e, 'Meta de lucro não registrada', `As inscrições abrem em ${ddmm(e.inscAbre)}. Registre a meta para comparar no fechamento.`, 'dados');
+    [['inscAbre', 'abertura'], ['inscFecha', 'fechamento']].forEach(([k, n]) => { const d = e[k]; if (d && [0, 6].includes(deIso(d).getMonth()) && !(e.tipo === 'clipe' && k === 'inscFecha')) add('Atenção', e, `${n === 'abertura' ? 'Abertura' : 'Fechamento'} das inscrições em mês de férias (${ddmm(d)})`, 'Em férias a resposta das famílias costuma cair.', 'dados'); });
+    if (e.inscAbre && e.inscFecha && e.inscFecha < e.inscAbre) add('Erro', e, 'Inscrições fecham antes de abrir', `Abre ${ddmm(e.inscAbre)}, fecha ${ddmm(e.inscFecha)}.`, 'dados');
+    if (e.inscFecha && e.tipo !== 'clipe' && difDias(e.data, e.inscFecha) < 35) add('Atenção', e, 'Pouco tempo entre fechar inscrições e o evento', `${difDias(e.data, e.inscFecha)} dias para formar bandas e ensaiar (o modelo prevê 45).`, 'dados');
+    const semResp = T.filter(t => aberta(t) && !quem(t)); if (semResp.length) add('Atenção', e, `${semResp.length} tarefas sem responsável`, 'Defina quem ocupa cada papel em Modelo e papéis.', 'tarefas');
+  });
+  // choques entre eventos
+  const pico = e => { const c = e.tipo === 'clipe' ? e.gravacao : e.data; return c ? [somaDias(c, -28), c] : null; };
+  for (let i = 0; i < ativos.length; i++) for (let j = 0; j < ativos.length; j++) {
+    if (i === j) continue; const a = ativos[i], b = ativos[j], pa = pico(a), pb = pico(b);
+    if (i < j && pa && pb && pa[0] <= pb[1] && pb[0] <= pa[1]) add('Erro', a, `Reta final junto com ${b.nome}`, `Ensaios e produção de ${a.nome} (${ddmm(pa[0])} a ${ddmm(pa[1])}) e de ${b.nome} (${ddmm(pb[0])} a ${ddmm(pb[1])}) se sobrepõem: mesma equipe nos dois.`, 'linha');
+    if (a.inscAbre && a.inscFecha && pb && a.inscAbre <= pb[1] && pb[0] <= a.inscFecha) add('Atenção', a, `Inscrições abertas durante a reta final de ${b.nome}`, `De ${ddmm(pb[0])} a ${ddmm(pb[1])} a Secretaria cuida das duas coisas ao mesmo tempo.`, 'linha');
+  }
+  // semanas carregadas por papel (soma de todos os eventos)
+  const carga = {}; S.tarefas.filter(aberta).forEach(t => { if (!t.data || t.data < hj) return; const d = deIso(t.data); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const k = t.papel + '|' + iso(d); (carga[k] = carga[k] || []).push(t); });
+  Object.entries(carga).filter(([k, v]) => v.length >= 7 && new Set(v.map(t => t.eventoId)).size > 1).sort().slice(0, 6).forEach(([k, v]) => { const [p, seg] = k.split('|'); add('Atenção', null, `Semana carregada para ${papelNome(p)}: ${v.length} tarefas`, `Semana de ${ddmm(seg)} a ${ddmm(somaDias(seg, 6))}, em ${new Set(v.map(t => t.eventoId)).size} eventos.`, 'semana:' + seg); });
+  const vazios = PAPEIS.filter(([k]) => !(S.papeis || {})[k]); if (S.eventos.length && vazios.length) add('Atenção', null, `${vazios.length === PAPEIS.length ? 'Nenhum papel' : vazios.map(v => v[1]).join(', ')} sem pessoa definida`, 'Só o Administrador define, em Eventos › Modelo e papéis.', 'modelo');
+  const ord = { Erro: 0, 'Atenção': 1 }; return A.sort((a, b) => ord[a.nivel] - ord[b.nivel]);
+}
+
+/* ---------- linha do tempo do ano ---------- */
+function linhaDoTempo() {
+  const E = S.eventos.filter(e => e.status !== 'cancelado'); if (!E.length) return '';
+  const ano = +(E[0].data || hojeIso()).slice(0, 4), ini = `${ano}-01-01`, fim = `${ano}-12-31`, tot = difDias(fim, ini) + 1;
+  const W = 1000, L = 150, R = 16, x = s => L + Math.max(0, Math.min(tot, difDias(s, ini))) / tot * (W - L - R), RH = 34, H = 28 + E.length * RH + 26;
+  const meses = MESES.map((m, i) => { const s = `${ano}-${pad(i + 1)}-01`; return `<line x1="${x(s)}" y1="22" x2="${x(s)}" y2="${H - 22}" stroke="var(--line)"/><text x="${x(s) + 3}" y="16" font-size="10.5" fill="var(--mute)">${m.slice(0, 3)}</text>`; }).join('');
+  const rows = E.map((e, i) => { const y = 30 + i * RH, c = COR_EV[e.tipo] || '#4F46E5', ini0 = e.tipo === 'clipe' && e.inscAbre ? somaDias(e.inscAbre, -30) : somaDias(e.data, -150);
+    const pk = e.tipo === 'clipe' ? e.gravacao : e.data; let s = `<text x="${L - 10}" y="${y + 13}" font-size="12" text-anchor="end" fill="var(--ink)" font-weight="600">${esc(e.nome)}</text>`;
+    s += `<rect x="${x(ini0)}" y="${y + 3}" width="${Math.max(2, x(e.data) - x(ini0))}" height="16" rx="4" fill="${c}" opacity=".13"/>`;
+    if (e.inscAbre && e.inscFecha) s += `<rect x="${x(e.inscAbre)}" y="${y + 3}" width="${Math.max(2, x(e.inscFecha) - x(e.inscAbre))}" height="16" rx="4" fill="${c}" opacity=".38"><title>Inscrições ${ddmm(e.inscAbre)} a ${ddmm(e.inscFecha)}</title></rect>`;
+    if (pk) s += `<rect x="${x(somaDias(pk, -28))}" y="${y + 3}" width="${Math.max(2, x(pk) - x(somaDias(pk, -28)))}" height="16" rx="4" fill="${c}" opacity=".85"><title>Reta final ${ddmm(somaDias(pk, -28))} a ${ddmm(pk)}</title></rect>`;
+    s += `<path d="M${x(e.data)} ${y - 1}l7 12l-7 12l-7-12z" fill="${c}" stroke="#fff" stroke-width="1.5"><title>${esc(e.nome)} · ${ddmmaa(e.data)}</title></path>`;
+    return s; }).join('');
+  const hj = hojeIso(); const today = hj >= ini && hj <= fim ? `<line x1="${x(hj)}" y1="22" x2="${x(hj)}" y2="${H - 22}" stroke="#C0262D" stroke-dasharray="3 3"/><text x="${x(hj) + 3}" y="${H - 10}" font-size="10.5" fill="#C0262D">hoje</text>` : '';
+  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Linha do tempo ${ano}</h2><div class="r legend"><span><i style="background:#4F46E522"></i>Preparação (desde D-150)</span><span><i style="background:#4F46E566"></i>Inscrições</span><span><i style="background:#4F46E5"></i>Reta final (ensaios e produção)</span><span>◆ Evento</span></div></div>
+  <div class="pn-b" style="padding-top:4px"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${meses}${rows}${today}</svg>
+  <div style="font-size:12px;color:var(--mute)">Barras escuras que se encostam em linhas diferentes mostram choques de equipe. O Videoclipe usa a data de gravação como reta final.</div></div></div>`;
+}
+
+/* ---------- tela Eventos ---------- */
+const pillNivel = n => `<span class="pill ${n === 'Erro' ? 'p-bad' : 'p-warn'}">${n === 'Erro' ? 'Urgente' : 'Atenção'}</span>`;
+const pillTarefa = t => atrasada(t) ? '<span class="pill p-bad">Atrasada</span>' : t.status === 'feita' ? '<span class="pill p-ok">Feita</span>' : t.status === 'na' ? '<span class="pill np">Não se aplica</span>' : t.status === 'andamento' ? '<span class="pill p-info">Em andamento</span>' : (t.data && difDias(t.data, hojeIso()) <= 7 ? '<span class="pill p-warn">Esta semana</span>' : '<span class="pill np">A fazer</span>');
+async function eventos() {
+  carregando(); try { await carregarEventos(); } catch (e) { return erro(e); }
+  if (S.evId && evDe(S.evId)) return eventoDetalhe(evDe(S.evId));
+  S.evId = null; const E = S.eventos, sub = ['visao', 'modelo'].includes(S.sub) ? S.sub : 'visao';
+  if (!E.length) {
+    M().innerHTML = header('Eventos', 'Planejamento dos eventos, com tarefas, prazos e alertas.') + `<div class="pn empty" style="padding:40px">Nenhum evento cadastrado ainda.${isAdmin() ? `<br><br>Os 4 eventos de 2027 do calendário aprovado podem ser criados de uma vez, já com as tarefas do modelo e os prazos calculados.<br><br><button class="btn pri" id="semear">Criar os eventos de 2027</button>` : '<br>Peça ao Administrador para criar os eventos de 2027.'}</div>`;
+    if ($('#semear')) $('#semear').onclick = semearEventos; return;
+  }
+  const AL = alertasEventos(), adm = isAdmin();
+  const tabs = `<div class="tabs">${[['visao', 'Visão geral'], ['modelo', 'Modelo e papéis']].map(([k, l]) => `<button class="${sub === k ? 'on' : ''}" data-sub="${k}">${l}</button>`).join('')}</div>`;
+  if (sub === 'modelo') { M().innerHTML = header('Eventos', 'Modelo de tarefas e papéis. Só o Administrador altera.') + tabs + modeloPapeisHtml(adm); ligarModelo(adm); ligarTabs(); return; }
+  const cards = E.map(e => { const T = tarefasDe(e.id), f = T.filter(t => !aberta(t)).length, atr = T.filter(atrasada).length, prox = T.filter(t => aberta(t) && t.data).sort((a, b) => a.data.localeCompare(b.data))[0], ate = difDias(e.data, hojeIso());
+    return `<div class="pn evc cl" data-ev="${e.id}" style="border-top:4px solid ${COR_EV[e.tipo]}"><div class="pn-b"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div style="font-size:11.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font-weight:650">${TIPOS[e.tipo] || ''} · ${ST_E[e.status] || 'Planejamento'}</div><div style="font-size:17px;font-weight:750;margin-top:2px">${esc(e.nome)}</div></div><div style="text-align:right"><div style="font-size:22px;font-weight:750;line-height:1">${ate >= 0 ? ate : '—'}</div><div style="font-size:11px;color:var(--mute)">${ate >= 0 ? 'dias' : 'realizado'}</div></div></div>
+    <div style="font-size:13px;margin-top:8px">${ddmmaa(e.data)} (${dsem(e.data)}) · ${e.local ? esc(e.local) : '<b style="color:var(--bad)">Local a definir</b>'}</div>
+    <div class="bar" style="margin:12px 0 6px"><i style="width:${T.length ? Math.round(100 * f / T.length) : 0}%;background:${COR_EV[e.tipo]}"></i></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--soft)"><span>${f} de ${T.length} tarefas</span>${atr ? `<b style="color:var(--bad)">${atr} atrasada${atr > 1 ? 's' : ''}</b>` : '<span>em dia</span>'}</div>
+    ${prox ? `<div style="font-size:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span style="color:var(--mute)">Próxima:</span> ${esc(prox.titulo)} <b>· ${ddmm(prox.data)}</b></div>` : ''}</div></div>`; }).join('');
+  const atrT = S.tarefas.filter(atrasada).length, sem = S.tarefas.filter(t => aberta(t) && t.data && t.data >= hojeIso() && difDias(t.data, hojeIso()) <= 7).length;
+  M().innerHTML = header('Eventos', `${E.length} eventos · ${S.tarefas.length} tarefas · prazos calculados a partir do modelo`, `<button class="btn" id="irTar">Ver tarefas</button>`) + tabs +
+    `<div class="g k4" style="margin-bottom:16px"><div class="pn kpi"><div class="l">Próximo evento</div><div class="n" style="font-size:20px">${esc((E.find(e => e.data >= hojeIso()) || {}).nome || '—')}</div><div class="d">${(E.find(e => e.data >= hojeIso()) || {}).data ? 'em ' + difDias(E.find(e => e.data >= hojeIso()).data, hojeIso()) + ' dias' : ''}</div></div>
+    <div class="pn kpi"><div class="l">Alertas</div><div class="n ${AL.some(a => a.nivel === 'Erro') ? 'bad' : AL.length ? 'warn' : ''}">${AL.length}</div><div class="d">${AL.filter(a => a.nivel === 'Erro').length} urgentes</div></div>
+    <div class="pn kpi"><div class="l">Tarefas atrasadas</div><div class="n ${atrT ? 'bad' : ''}">${atrT}</div><div class="d">em todos os eventos</div></div>
+    <div class="pn kpi"><div class="l">Vencem em 7 dias</div><div class="n ${sem ? 'warn' : ''}">${sem}</div><div class="d">tarefas abertas</div></div></div>
+    <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Central de alertas</h2><div class="r" style="font-size:12px;color:var(--mute)">Atualiza sozinha: prazos, locais, choques entre eventos e semanas carregadas</div></div>
+    ${AL.length ? `<div class="scroll"><table class="tb">${AL.map((a, i) => `<tr class="cl" data-al="${i}"><td style="width:92px">${pillNivel(a.nivel)}</td><td style="white-space:nowrap;color:var(--soft)">${a.ev ? esc(a.ev.nome) : 'Todos os eventos'}</td><td><b>${esc(a.txt)}</b><div style="font-size:12px;color:var(--soft);margin-top:2px">${esc(a.dica)}</div></td></tr>`).join('')}</table></div>` : '<div class="pn-b"><span class="pill p-ok">Nada fora do previsto</span></div>'}</div>
+    <div class="g evg" style="margin-bottom:16px">${cards}</div>${linhaDoTempo()}`;
+  ligarTabs();
+  M().querySelectorAll('[data-ev]').forEach(c => c.onclick = () => { S.evId = c.dataset.ev; S.evSub = 'tarefas'; render(); window.scrollTo(0, 0); });
+  M().querySelectorAll('[data-al]').forEach(r => r.onclick = () => { const a = AL[+r.dataset.al];
+    if (a.ir === 'modelo') { S.sub = 'modelo'; return render(); }
+    if (a.ir && a.ir.startsWith('semana:')) { S.page = 'tarefas'; S.tf = Object.assign(S.tf || {}, { periodo: 'semana:' + a.ir.slice(7) }); return render(); }
+    if (a.ev) { S.evId = a.ev.id; S.evSub = a.ir === 'dados' ? 'dados' : 'tarefas'; render(); window.scrollTo(0, 0); } });
+  $('#irTar').onclick = () => { S.page = 'tarefas'; render(); };
+}
+function ligarTabs() { M().querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub; render(); }); }
+
+/* ---------- criar os eventos de 2027 (Administrador, uma vez) ---------- */
+async function semearEventos() {
+  if (!confirm('Criar os 4 eventos de 2027 com as tarefas do modelo? Isso grava no sistema e fica no registro de ações.')) return;
+  const b = F.writeBatch(db); let n = 0;
+  b.set(F.doc(db, 'config', 'modelo'), assina({ tarefas: MODELO_PADRAO }));
+  b.set(F.doc(db, 'config', 'papeis'), assina({ papeis: PAPEIS_SUG }));
+  EVENTOS_2027.forEach(e => { const ev = Object.assign({ status: 'planejamento', local: '', metaLucro: null, gravacao: e.gravacao || '' }, e); delete ev.id;
+    b.set(F.doc(db, 'eventos', e.id), assina(Object.assign({}, ev)));
+    MODELO_PADRAO.filter(m => serveTipo(m, e.tipo)).forEach((m, i) => { n++; b.set(F.doc(db, 'tarefas', e.id + '-' + m.id), assina({ eventoId: e.id, modeloId: m.id, f: m.f, titulo: m.t, ancora: m.a, dias: m.d, papel: m.p, data: prazoDe(ev, m.a, m.d), status: 'aberta', manual: false, responsavel: '', nota: '', ordem: i })); });
+    auditDoc(b, 'eventos', 'Criou evento', e.nome, '', `${MODELO_PADRAO.filter(m => serveTipo(m, e.tipo)).length} tarefas`); });
+  auditDoc(b, 'config', 'Definiu modelo e papéis', 'Eventos', '', 'Sugestão inicial');
+  try { await b.commit(); S.eventos = null; S.audit = null; toast(`4 eventos e ${n} tarefas criados`); render(); } catch (e) { toast('Não foi possível criar: ' + e.message); }
+}
+
+/* ---------- página do evento ---------- */
+async function eventoDetalhe(e) {
+  const sub = S.evSub || 'tarefas', T = tarefasDe(e.id), edT = canEdit('tarefas'), edE = canEdit('eventos'), adm = isAdmin();
+  const f = T.filter(t => !aberta(t)).length, atr = T.filter(atrasada).length, ate = difDias(e.data, hojeIso());
+  const AL = alertasEventos().filter(a => a.ev && a.ev.id === e.id);
+  const hero = `<div class="rhero" style="margin-bottom:16px"><div class="rh-tx"><div class="rh-eb">${TIPOS[e.tipo] || 'Evento'} · ${ST_E[e.status] || 'Planejamento'}</div><h1>${esc(e.nome)}</h1>
+    <div class="rh-ln">${ddmmaa(e.data)} (${dsem(e.data)}) · ${e.local ? esc(e.local) : '<span class="rh-pill bad">Local a definir</span>'} · <span class="rh-pill ${atr ? 'bad' : 'ok'}">${atr ? atr + ' atrasada' + (atr > 1 ? 's' : '') : 'Tarefas em dia'}</span>${AL.length ? ` <span class="rh-pt">⚠ ${AL.length} alerta${AL.length > 1 ? 's' : ''}</span>` : ''}</div>
+    <div class="rh-dt">Inscrições ${ddmm(e.inscAbre)} a ${ddmm(e.inscFecha)}${e.tipo === 'clipe' ? ' · gravação ' + (e.gravacao ? ddmm(e.gravacao) : 'a definir') : ''} · ${f} de ${T.length} tarefas concluídas</div></div>
+    <div style="text-align:center;padding:0 10px"><div style="font-size:40px;font-weight:800;line-height:1">${ate >= 0 ? ate : '✓'}</div><div style="font-size:12px;color:#A9ADD6">${ate >= 0 ? 'dias para o evento' : 'realizado'}</div></div></div>`;
+  const tabs = `<div class="tabs">${[['tarefas', 'Tarefas'], ['diario', 'Onde paramos'], ['dados', 'Dados do evento']].map(([k, l]) => `<button class="${sub === k ? 'on' : ''}" data-es="${k}">${l}</button>`).join('')}</div>`;
+  let corpo = '';
+  if (sub === 'tarefas') {
+    const tf = S.etf || 'abertas'; const filtro = t => tf === 'todas' || (tf === 'abertas' ? aberta(t) : tf === 'atrasadas' ? atrasada(t) : !aberta(t));
+    corpo = `<div class="pn"><div class="pn-h"><h2>Tarefas por fase</h2><div class="r"><div class="seg">${[['abertas', 'Abertas'], ['atrasadas', 'Atrasadas'], ['feitas', 'Feitas'], ['todas', 'Todas']].map(([k, l]) => `<button data-etf="${k}" class="${tf === k ? 'on' : ''}">${l}</button>`).join('')}</div>${edT ? '<button class="btn pri sm" id="novaT">+ Tarefa</button>' : ''}</div></div>
+    ${FASES.map((fn, i) => { const L = T.filter(t => t.f === i && filtro(t)); if (!L.length) return ''; return `<div class="fase-h">${i} · ${fn}<span>${T.filter(t => t.f === i && !aberta(t)).length}/${T.filter(t => t.f === i).length}</span></div><table class="tb">${L.map(t => linhaTarefa(t, edT, false)).join('')}</table>`; }).join('') || '<div class="pn-b empty">Nenhuma tarefa neste filtro.</div>'}</div>`;
+  } else if (sub === 'diario') {
+    corpo = `<div class="pn"><div class="pn-h"><h2>Onde paramos</h2><div class="r" style="font-size:12px;color:var(--mute)">Registro curto de cada passo, para qualquer pessoa continuar de onde parou</div></div>
+    ${(edT || edE) ? `<div class="pn-b"><textarea class="fin" id="dtx" rows="3" placeholder="Ex.: Liguei para o teatro; retornam até sexta com a disponibilidade de 20/06."></textarea><div style="text-align:right;margin-top:8px"><button class="btn pri" id="dsv">Registrar</button></div></div>` : ''}
+    <div id="dlist" class="pn-b" style="padding-top:0">Carregando…</div></div>`;
+  } else {
+    const camposAdm = adm ? '' : 'disabled';
+    corpo = `<div class="pn"><div class="pn-h"><h2>Dados do evento</h2><div class="r" style="font-size:12px;color:var(--mute)">${adm ? 'Mudar uma data recalcula os prazos das tarefas que não foram ajustadas à mão.' : 'Datas: só o Administrador altera.'}</div></div><div class="pn-b">
+    <div class="g c11" style="gap:4px 18px"><div><label class="fl">Nome</label><input class="fin" id="enome" value="${esc(e.nome)}" ${camposAdm}></div><div><label class="fl">Status</label><select class="fin" id="est" ${edE ? '' : 'disabled'}>${Object.entries(ST_E).map(([k, v]) => `<option value="${k}" ${(e.status || 'planejamento') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div><label class="fl">${e.tipo === 'clipe' ? 'Lançamento' : 'Data do evento'}</label><input class="fin" type="date" id="edata" value="${e.data || ''}" ${camposAdm}></div><div><label class="fl">Local</label><input class="fin" id="eloc" value="${esc(e.local || '')}" placeholder="A definir" ${edE ? '' : 'disabled'}></div>
+    <div><label class="fl">Inscrições abrem</label><input class="fin" type="date" id="eab" value="${e.inscAbre || ''}" ${camposAdm}></div><div><label class="fl">Inscrições fecham</label><input class="fin" type="date" id="efe" value="${e.inscFecha || ''}" ${camposAdm}></div>
+    ${e.tipo === 'clipe' ? `<div><label class="fl">Gravação</label><input class="fin" type="date" id="egr" value="${e.gravacao || ''}" ${camposAdm}></div>` : ''}<div><label class="fl">Meta de lucro (R$)</label><input class="fin" id="emeta" inputmode="decimal" value="${e.metaLucro == null ? '' : e.metaLucro}" placeholder="Não registrada" ${edE ? '' : 'disabled'}></div></div>
+    <label class="fl">Observações</label><textarea class="fin" id="eobs" rows="3" ${edE ? '' : 'disabled'}>${esc(e.obs || '')}</textarea>
+    ${edE ? '<div style="text-align:right;margin-top:12px"><button class="btn pri" id="esv">Salvar</button></div>' : ''}</div></div>`;
+  }
+  M().innerHTML = `<div class="ph"><div><button class="btn sm" id="voltarEv">‹ Eventos</button></div><div class="act"></div></div>` + hero + tabs + corpo;
+  $('#voltarEv').onclick = () => { S.evId = null; render(); };
+  M().querySelectorAll('[data-es]').forEach(b => b.onclick = () => { S.evSub = b.dataset.es; render(); });
+  if (sub === 'tarefas') { M().querySelectorAll('[data-etf]').forEach(b => b.onclick = () => { S.etf = b.dataset.etf; render(); }); ligarTarefas(); if ($('#novaT')) $('#novaT').onclick = () => gavetaTarefa(null, e.id); }
+  if (sub === 'diario') carregarDiario(e);
+  if (sub === 'dados' && edE) $('#esv').onclick = () => salvarEvento(e);
+}
+function linhaTarefa(t, edT, mostraEv) {
+  const e = evDe(t.eventoId) || {}; const ok = !aberta(t);
+  return `<tr class="${atrasada(t) ? 'tr-atr' : ''}"><td style="width:34px">${edT ? `<input type="checkbox" class="tck" data-t="${t.id}" ${t.status === 'feita' ? 'checked' : ''} ${t.status === 'na' ? 'disabled' : ''} title="Marcar como feita">` : ''}</td>
+  <td class="cl" data-td="${t.id}"><div style="${ok ? 'text-decoration:line-through;color:var(--mute)' : 'font-weight:550'}">${esc(t.titulo)}</div>${mostraEv ? `<div style="font-size:11.5px;color:var(--mute)"><i class="evdot" style="background:${COR_EV[e.tipo]}"></i>${esc(e.nome || '')} · ${FASES[t.f]}</div>` : ''}${t.nota ? `<div style="font-size:12px;color:var(--soft);margin-top:2px">${esc(t.nota)}</div>` : ''}</td>
+  <td style="white-space:nowrap;width:110px"><b>${t.data ? ddmm(t.data) : '—'}</b> <span style="color:var(--mute);font-size:12px">${t.data ? dsem(t.data) : 'sem data'}</span>${t.manual ? ' <span title="Prazo ajustado à mão" style="color:var(--mute)">✎</span>' : ''}</td>
+  <td style="white-space:nowrap;width:180px"><div>${esc(quem(t) || '—')}</div><div style="font-size:11.5px;color:var(--mute)">${papelNome(t.papel)}</div></td><td style="width:120px">${pillTarefa(t)}</td></tr>`;
+}
+function ligarTarefas() {
+  M().querySelectorAll('.tck').forEach(c => c.onclick = async ev => { ev.stopPropagation(); const t = S.tarefas.find(x => x.id === c.dataset.t); await salvarTarefa(t, { status: c.checked ? 'feita' : 'aberta' }, c.checked ? 'Concluiu tarefa' : 'Reabriu tarefa'); });
+  M().querySelectorAll('[data-td]').forEach(r => r.onclick = () => gavetaTarefa(S.tarefas.find(x => x.id === r.dataset.td)));
+}
+async function salvarTarefa(t, novo, acao) {
+  const me = S.user.email.toLowerCase(), b = F.writeBatch(db), de = ST_T[t.status], ev = evDe(t.eventoId);
+  if (novo.status === 'feita') { novo.feitaEm = F.serverTimestamp(); novo.feitaPor = me; }
+  b.update(F.doc(db, 'tarefas', t.id), assina(Object.assign({}, novo)));
+  auditDoc(b, 'tarefas', acao, `${ev ? ev.nome + ' · ' : ''}${t.titulo}`, novo.status ? de : '', novo.status ? ST_T[novo.status] : '');
+  try { await b.commit(); Object.assign(t, novo, novo.status === 'feita' ? { feitaEm: new Date() } : {}); S.audit = null; toast('Salvo'); render(); } catch (e) { toast('Não foi possível salvar: ' + e.message); render(); }
+}
+function gavetaTarefa(t, evId) {
+  const novo = !t, e = evDe(novo ? evId : t.eventoId), adm = isAdmin(), edT = canEdit('tarefas'), DR = $('#drawer');
+  t = t || { f: 0, titulo: '', data: '', papel: 'dir', status: 'aberta', nota: '', responsavel: '' };
+  const podeData = adm || novo;
+  DR.innerHTML = `<div class="dh"><div style="flex:1"><h2>${novo ? 'Nova tarefa' : esc(t.titulo)}</h2><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill np"><i class="evdot" style="background:${COR_EV[e.tipo]}"></i>${esc(e.nome)}</span>${novo ? '' : pillTarefa(t)}</div></div><button class="ibtn" id="dx">✕</button></div><div class="db">
+  ${novo || adm ? `<label class="fl">Tarefa</label><input class="fin" id="tt" value="${esc(t.titulo)}">` : ''}
+  <div class="g c11" style="gap:4px 14px"><div><label class="fl">Fase</label><select class="fin" id="tf" ${novo || adm ? '' : 'disabled'}>${FASES.map((n, i) => `<option value="${i}" ${t.f === i ? 'selected' : ''}>${i} · ${n}</option>`).join('')}</select></div>
+  <div><label class="fl">Prazo</label><input class="fin" type="date" id="tdt" value="${t.data || ''}" ${podeData ? '' : 'disabled'}></div>
+  <div><label class="fl">Papel</label><select class="fin" id="tp" ${novo || adm ? '' : 'disabled'}>${PAPEIS.map(([k, l]) => `<option value="${k}" ${t.papel === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  <div><label class="fl">Responsável</label><input class="fin" id="tr" value="${esc(t.responsavel || '')}" placeholder="${esc((S.papeis || {})[t.papel] || 'Pelo papel')}" ${novo || adm ? '' : 'disabled'}></div></div>
+  <label class="fl">Situação</label><select class="fin" id="ts" ${edT ? '' : 'disabled'}>${Object.entries(ST_T).map(([k, v]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+  <label class="fl">Anotação</label><textarea class="fin" id="tn" rows="3" ${edT ? '' : 'disabled'} placeholder="Ex.: aguardando retorno do fornecedor">${esc(t.nota || '')}</textarea>
+  ${!novo && t.ancora ? `<div class="proto" style="margin-top:14px;display:block">Prazo do modelo: ${t.dias >= 0 ? t.dias + ' dias depois' : -t.dias + ' dias antes'} da ${ANC[t.ancora]}.${t.manual ? ' <b>Ajustado à mão</b>: não muda se a data do evento mudar.' : ''}${adm ? '' : ' Só o Administrador altera prazo, papel e responsável.'}</div>` : ''}
+  ${!novo && t.feitaPor ? `<div style="font-size:12px;color:var(--mute);margin-top:10px">Concluída por ${esc(t.feitaPor)}${t.feitaEm ? ' em ' + dataHora(t.feitaEm) : ''}</div>` : ''}</div>
+  <div class="df"><button class="btn" id="dc">Fechar</button>${edT ? '<button class="btn pri" id="tsv">Salvar</button>' : ''}</div>`;
+  DR.classList.add('open'); $('#scrim').classList.add('open'); $('#dx').onclick = fecharGaveta; $('#dc').onclick = fecharGaveta;
+  if (!edT) return;
+  $('#tsv').onclick = async () => {
+    const d = { status: $('#ts').value, nota: $('#tn').value.trim() };
+    if (novo || adm) Object.assign(d, { titulo: $('#tt').value.trim(), f: +$('#tf').value, papel: $('#tp').value, responsavel: $('#tr').value.trim() });
+    if (podeData) d.data = $('#tdt').value;
+    if (novo) { if (!d.titulo) { toast('Escreva a tarefa'); return; }
+      const nova = assina(Object.assign({ eventoId: e.id, modeloId: '', ancora: '', dias: null, manual: true, ordem: 999 }, d)); const ref = F.doc(F.collection(db, 'tarefas')); const b = F.writeBatch(db); b.set(ref, nova); auditDoc(b, 'tarefas', 'Criou tarefa', e.nome + ' · ' + d.titulo, '', d.data ? ddmmaa(d.data) : 'sem prazo');
+      try { await b.commit(); S.tarefas.push(Object.assign({ id: ref.id }, nova)); fecharGaveta(); S.audit = null; toast('Tarefa criada'); render(); } catch (x) { toast('Não foi possível salvar: ' + x.message); } return; }
+    const mud = {}; Object.keys(d).forEach(k => { if ((t[k] == null ? '' : t[k]) !== d[k]) mud[k] = d[k]; });
+    if (!Object.keys(mud).length) { fecharGaveta(); return; }
+    if ('data' in mud) mud.manual = true;
+    const acao = 'data' in mud ? 'Mudou prazo' : 'status' in mud ? (mud.status === 'feita' ? 'Concluiu tarefa' : 'Mudou situação') : 'Editou tarefa';
+    fecharGaveta(); await salvarTarefa(t, mud, acao);
+  };
+}
+async function salvarEvento(e) {
+  const adm = isAdmin(), num = v => { const n = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : null; };
+  const d = { status: $('#est').value, local: $('#eloc').value.trim(), metaLucro: $('#emeta').value.trim() === '' ? null : num($('#emeta').value), obs: $('#eobs').value.trim() };
+  if (adm) Object.assign(d, { nome: $('#enome').value.trim() || e.nome, data: $('#edata').value, inscAbre: $('#eab').value, inscFecha: $('#efe').value }, e.tipo === 'clipe' ? { gravacao: $('#egr').value } : {});
+  const mud = {}; Object.keys(d).forEach(k => { if ((e[k] == null ? '' : e[k]) !== (d[k] == null ? '' : d[k])) mud[k] = d[k]; });
+  if (!Object.keys(mud).length) { toast('Nada mudou'); return; }
+  const datasMudaram = ['data', 'inscAbre', 'inscFecha', 'gravacao'].some(k => k in mud), novoEv = Object.assign({}, e, mud);
+  const recalc = datasMudaram ? tarefasDe(e.id).filter(t => !t.manual && t.ancora).map(t => [t, prazoDe(novoEv, t.ancora, t.dias)]).filter(([t, nd]) => nd !== t.data) : [];
+  if (recalc.length && !confirm(`${recalc.length} prazos de tarefas vão ser recalculados pela nova data. Continuar?`)) return;
+  const b = F.writeBatch(db); b.update(F.doc(db, 'eventos', e.id), assina(Object.assign({}, mud)));
+  const nomes = { status: 'Status', local: 'Local', metaLucro: 'Meta de lucro', obs: 'Observações', nome: 'Nome', data: 'Data', inscAbre: 'Abertura das inscrições', inscFecha: 'Fechamento das inscrições', gravacao: 'Gravação' };
+  Object.keys(mud).forEach(k => auditDoc(b, 'eventos', 'Alterou ' + nomes[k].toLowerCase(), e.nome, k === 'status' ? ST_E[e[k]] || e[k] : /data|insc|grav/i.test(k) ? ddmmaa(e[k]) : e[k], k === 'status' ? ST_E[mud[k]] : /data|insc|grav/i.test(k) ? ddmmaa(mud[k]) : mud[k]));
+  recalc.forEach(([t, nd]) => b.update(F.doc(db, 'tarefas', t.id), assina({ data: nd })));
+  if (recalc.length) auditDoc(b, 'tarefas', 'Recalculou prazos', e.nome, '', recalc.length + ' tarefas');
+  try { await b.commit(); Object.assign(e, mud); recalc.forEach(([t, nd]) => t.data = nd); S.audit = null; toast(recalc.length ? `Salvo · ${recalc.length} prazos recalculados` : 'Salvo'); render(); } catch (x) { toast('Não foi possível salvar: ' + x.message); }
+}
+async function carregarDiario(e) {
+  let L = []; try { const s = await F.getDocs(F.collection(db, 'diario')); L = s.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(x => x.eventoId === e.id).sort((a, b) => toD(b.em) - toD(a.em)); } catch (x) { $('#dlist').innerHTML = '<span style="color:var(--mute)">Não foi possível carregar.</span>'; return; }
+  $('#dlist').innerHTML = L.length ? L.map(x => `<div class="alr"><div><div class="dd" style="margin-bottom:3px"><b>${esc(x.porNome || x.por)}</b> · ${dataHora(x.em)}</div><div class="tt" style="font-weight:450;white-space:pre-wrap">${esc(x.texto)}</div></div></div>`).join('') : '<span style="color:var(--mute)">Nenhum registro ainda. Anote aqui cada passo importante.</span>';
+  if ($('#dsv')) $('#dsv').onclick = async () => { const tx = $('#dtx').value.trim(); if (!tx) return; const b = F.writeBatch(db), me = S.user.email.toLowerCase();
+    b.set(F.doc(F.collection(db, 'diario')), { eventoId: e.id, texto: tx, por: me, porNome: S.me.nome, em: F.serverTimestamp() }); auditDoc(b, 'eventos', 'Registrou em Onde paramos', e.nome, '', tx.slice(0, 80));
+    try { await b.commit(); S.audit = null; toast('Registrado'); render(); } catch (x) { toast('Não foi possível salvar: ' + x.message); } };
+}
+
+/* ---------- modelo e papéis (Administrador) ---------- */
+function modeloPapeisHtml(adm) {
+  const M0 = S.modelo || MODELO_PADRAO, dis = adm ? '' : 'disabled';
+  const tp = m => m.so ? m.so.map(k => TIPOS[k]).join(', ') : m.nao ? 'Todos, menos ' + m.nao.map(k => TIPOS[k]).join(', ') : 'Todos';
+  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Papéis</h2><div class="r" style="font-size:12px;color:var(--mute)">Quem responde por cada papel em todos os eventos. Uma tarefa pode ter responsável próprio.</div></div><div class="pn-b"><div class="g c11" style="gap:4px 18px">
+  ${PAPEIS.map(([k, l]) => `<div><label class="fl">${l}</label><input class="fin pap" data-k="${k}" value="${esc((S.papeis || {})[k] || '')}" ${dis}></div>`).join('')}</div>${adm ? '<div style="text-align:right;margin-top:12px"><button class="btn pri" id="papSv">Salvar papéis</button></div>' : ''}</div></div>
+  <div class="pn"><div class="pn-h"><h2>Modelo de tarefas</h2><div class="r" style="font-size:12px;color:var(--mute)">Vale para eventos criados daqui em diante. Prazo em dias: negativo = antes da âncora.</div></div>
+  <div class="scroll"><table class="tb"><tr><th>Fase</th><th>Tarefa</th><th>Prazo (dias)</th><th>Âncora</th><th>Papel</th><th>Vale para</th></tr>
+  ${M0.slice().sort((a, b) => a.f - b.f).map(m => `<tr><td style="white-space:nowrap">${m.f} · ${FASES[m.f]}</td><td><input class="fin mt" data-id="${m.id}" value="${esc(m.t)}" ${dis} style="margin:0"></td><td style="width:90px"><input class="fin md" data-id="${m.id}" type="number" value="${m.d}" ${dis} style="margin:0"></td><td style="white-space:nowrap;color:var(--soft)">${ANC[m.a]}</td>
+  <td style="width:170px"><select class="fin mp" data-id="${m.id}" ${dis} style="margin:0">${PAPEIS.map(([k, l]) => `<option value="${k}" ${m.p === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td><td style="font-size:12px;color:var(--soft)">${tp(m)}</td></tr>`).join('')}</table></div>
+  ${adm ? '<div class="pn-b" style="text-align:right"><button class="btn pri" id="modSv">Salvar modelo</button></div>' : ''}</div>`;
+}
+function ligarModelo(adm) {
+  if (!adm) return;
+  $('#papSv').onclick = async () => { const p = {}; M().querySelectorAll('.pap').forEach(i => p[i.dataset.k] = i.value.trim()); const b = F.writeBatch(db); b.set(F.doc(db, 'config', 'papeis'), assina({ papeis: p }));
+    PAPEIS.forEach(([k, l]) => { if (((S.papeis || {})[k] || '') !== p[k]) auditDoc(b, 'config', 'Alterou papel', l, (S.papeis || {})[k] || '', p[k]); });
+    try { await b.commit(); S.papeis = p; S.audit = null; toast('Papéis salvos'); render(); } catch (x) { toast('Não foi possível salvar: ' + x.message); } };
+  $('#modSv').onclick = async () => { const M0 = (S.modelo || MODELO_PADRAO).map(m => Object.assign({}, m)); let n = 0;
+    M0.forEach(m => { const t = M().querySelector(`.mt[data-id="${m.id}"]`).value.trim(), d = parseInt(M().querySelector(`.md[data-id="${m.id}"]`).value, 10), p = M().querySelector(`.mp[data-id="${m.id}"]`).value;
+      if (t && t !== m.t) { m.t = t; n++; } if (isFinite(d) && d !== m.d) { m.d = d; n++; } if (p !== m.p) { m.p = p; n++; } });
+    if (!n) { toast('Nada mudou'); return; } const b = F.writeBatch(db); b.set(F.doc(db, 'config', 'modelo'), assina({ tarefas: M0 })); auditDoc(b, 'config', 'Alterou modelo de tarefas', 'Eventos', '', n + ' ajustes');
+    try { await b.commit(); S.modelo = M0; S.audit = null; toast('Modelo salvo'); render(); } catch (x) { toast('Não foi possível salvar: ' + x.message); } };
+}
+
+/* ---------- tela Tarefas (todos os eventos) ---------- */
+async function tarefas() {
+  carregando(); try { await carregarEventos(); } catch (e) { return erro(e); }
+  const tf = S.tf = Object.assign({ periodo: 'atrasadas', papel: '', ev: '', minhas: false }, S.tf || {}), hj = hojeIso(), edT = canEdit('tarefas');
+  const meu = norm(S.me.nome).split(' ')[0];
+  const sem = tf.periodo.startsWith('semana:') ? tf.periodo.slice(7) : null;
+  const okP = t => tf.periodo === 'atrasadas' ? atrasada(t) : tf.periodo === '7' ? aberta(t) && t.data && t.data >= hj && difDias(t.data, hj) <= 7 : tf.periodo === '30' ? aberta(t) && t.data && t.data >= hj && difDias(t.data, hj) <= 30 : tf.periodo === 'abertas' ? aberta(t) : tf.periodo === 'feitas' ? !aberta(t) : sem ? aberta(t) && t.data >= sem && t.data <= somaDias(sem, 6) : true;
+  const L = S.tarefas.filter(t => okP(t) && (!tf.papel || t.papel === tf.papel) && (!tf.ev || t.eventoId === tf.ev) && (!tf.minhas || norm(quem(t)).includes(meu))).sort((a, b) => (a.data || '9').localeCompare(b.data || '9'));
+  const cnt = k => S.tarefas.filter(t => ({ atrasadas: atrasada(t), 7: aberta(t) && t.data && t.data >= hj && difDias(t.data, hj) <= 7 })[k]).length;
+  M().innerHTML = header('Tarefas', 'Todas as tarefas dos eventos, por prazo.') +
+    `<div class="pn"><div class="pn-h" style="flex-wrap:wrap;gap:10px"><div class="seg">${[['atrasadas', `Atrasadas (${cnt('atrasadas')})`], ['7', `Próximos 7 dias (${cnt('7')})`], ['30', 'Próximos 30 dias'], ['abertas', 'Todas abertas'], ['feitas', 'Feitas']].concat(sem ? [[tf.periodo, 'Semana de ' + ddmm(sem)]] : []).map(([k, l]) => `<button data-pe="${k}" class="${tf.periodo === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="r" style="gap:8px"><select class="fi" id="fpe"><option value="">Todos os papéis</option>${PAPEIS.map(([k, l]) => `<option value="${k}" ${tf.papel === k ? 'selected' : ''}>${l}</option>`).join('')}</select><select class="fi" id="fev"><option value="">Todos os eventos</option>${S.eventos.map(e => `<option value="${e.id}" ${tf.ev === e.id ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select><label style="font-size:13px;display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" id="fmi" ${tf.minhas ? 'checked' : ''}>Só as minhas</label></div></div>
+    ${L.length ? `<div class="scroll"><table class="tb">${L.map(t => linhaTarefa(t, edT, true)).join('')}</table></div>` : `<div class="pn-b empty">${tf.periodo === 'atrasadas' ? 'Nenhuma tarefa atrasada.' : 'Nenhuma tarefa neste filtro.'}</div>`}</div>`;
+  M().querySelectorAll('[data-pe]').forEach(b => b.onclick = () => { tf.periodo = b.dataset.pe; render(); });
+  $('#fpe').onchange = e => { tf.papel = e.target.value; render(); }; $('#fev').onchange = e => { tf.ev = e.target.value; render(); }; $('#fmi').onchange = e => { tf.minhas = e.target.checked; render(); };
+  ligarTarefas();
 }
 
 function erro(e) { console.error(e); M().innerHTML = `<div class="pn empty">Não foi possível carregar os dados.<br><small>${esc(e.code || e.message)}</small></div>`; }
