@@ -462,7 +462,9 @@ function gavetaNovoUsuario() {
 const FASES = ['Definição', 'Planejamento', 'Inscrições', 'Repertório e formações', 'Ensaios e produção', 'Semana do evento', 'Dia do evento', 'Pós-evento'];
 const PAPEIS = [['exec', 'Direção executiva'], ['dir', 'Direção de eventos'], ['ped', 'Pedagógico'], ['adm', 'Administrativo'], ['sec', 'Secretaria']];
 const PAPEIS_SUG = { exec: 'Ariel', dir: 'Jefferson Messias', ped: 'Diógenes', adm: 'Amanda Paxiega', sec: 'Ju e Isa' };
-const TIPOS = { festival: 'Festival', recital: 'Recital', espetaculo: 'Espetáculo', clipe: 'Videoclipe' };
+const TIPOS = { festival: 'Festival', recital: 'Recital', espetaculo: 'Espetáculo', clipe: 'Videoclipe', outro: 'Outro' };
+// Tipo "Outro" (workshop, oficina, show externo): lista enxuta, com os prazos encolhidos para a antecedência escolhida
+const BASICO_OUTRO = ['t01', 't02', 't03', 't12', 't13', 't16', 't20', 't33', 't36', 't37', 't42', 't44', 't46', 't47', 't48', 't49'];
 const ANC = { ev: 'data do evento', abre: 'abertura das inscrições', fecha: 'fechamento das inscrições', grav: 'gravação' };
 const ST_T = { aberta: 'A fazer', andamento: 'Em andamento', feita: 'Feita', na: 'Não se aplica' };
 const ST_E = { planejamento: 'Planejamento', inscricoes: 'Inscrições abertas', producao: 'Produção', realizado: 'Realizado', cancelado: 'Cancelado' };
@@ -509,7 +511,7 @@ const EVENTOS_2027 = [
   { id: 'espetaculo-2027', nome: 'Espetáculo Neon', tipo: 'espetaculo', data: '2027-11-28', inscAbre: '2027-06-01', inscFecha: '2027-10-14', obs: 'Sessões Kids e Teens & Adultos.' },
   { id: 'clipe-2027', nome: 'Vídeo Clipe Kids', tipo: 'clipe', data: '2027-12-08', inscAbre: '2027-03-15', inscFecha: '2027-04-15', gravacao: '', obs: 'Data = lançamento online. Gravações no 1º semestre.' },
 ];
-const COR_EV = { festival: '#7C3AED', recital: '#0E7490', espetaculo: '#4F46E5', clipe: '#DB2777' };
+const COR_EV = { festival: '#7C3AED', recital: '#0E7490', espetaculo: '#4F46E5', clipe: '#DB2777', outro: '#475569' };
 
 /* ---------- datas ---------- */
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -523,7 +525,7 @@ const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const dsem = s => s ? DSEM[deIso(s).getDay()] : '';
 const ancoraData = (ev, a) => ({ ev: ev.data, abre: ev.inscAbre, fecha: ev.inscFecha, grav: ev.gravacao })[a] || '';
 const prazoDe = (ev, a, d) => { const b = ancoraData(ev, a); return b ? somaDias(b, d) : ''; };
-const serveTipo = (m, tipo) => (!m.so || m.so.includes(tipo)) && (!m.nao || !m.nao.includes(tipo));
+const serveTipo = (m, tipo) => tipo === 'outro' ? BASICO_OUTRO.includes(m.id) : (!m.so || m.so.includes(tipo)) && (!m.nao || !m.nao.includes(tipo));
 const isAdmin = () => S.me && S.me.perfil === 'admin';
 const assina = o => Object.assign(o, { atualizadoPor: S.user.email.toLowerCase(), atualizadoEm: F.serverTimestamp() });
 const papelNome = p => (PAPEIS.find(x => x[0] === p) || ['', p || '—'])[1];
@@ -535,8 +537,11 @@ const atrasada = t => aberta(t) && t.data && t.data < hojeIso();
 async function carregarEventos(forcar) {
   if (S.eventos && !forcar) return;
   const [se, st, sc] = await Promise.all([F.getDocs(F.collection(db, 'eventos')), can('tarefas') ? F.getDocs(F.collection(db, 'tarefas')) : { docs: [] }, Promise.all(['modelo', 'papeis'].map(k => F.getDoc(F.doc(db, 'config', k))))]);
-  S.eventos = se.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(e => !e.excluido).sort((a, b) => (a.data || '').localeCompare(b.data || ''));
-  S.tarefas = st.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(t => !t.excluido);
+  const todosE = se.docs.map(d => Object.assign({ id: d.id }, d.data())), todasT = st.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  S.eventos = todosE.filter(e => !e.excluido).sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+  const vivos = new Set(S.eventos.map(e => e.id));
+  S.tarefas = todasT.filter(t => !t.excluido && vivos.has(t.eventoId));
+  S.lixeira = { eventos: todosE.filter(e => e.excluido), tarefas: todasT.filter(t => t.excluido && vivos.has(t.eventoId)), todas: todasT };
   S.modelo = sc[0].exists() ? sc[0].data().tarefas : MODELO_PADRAO;
   S.papeis = sc[1].exists() ? sc[1].data().papeis : {};
 }
@@ -598,13 +603,14 @@ const pillTarefa = t => atrasada(t) ? '<span class="pill p-bad">Atrasada</span>'
 async function eventos() {
   carregando(); try { await carregarEventos(); } catch (e) { return erro(e); }
   if (S.evId && evDe(S.evId)) return eventoDetalhe(evDe(S.evId));
-  S.evId = null; const E = S.eventos, sub = ['visao', 'modelo'].includes(S.sub) ? S.sub : 'visao';
-  if (!E.length) {
-    M().innerHTML = header('Eventos', 'Planejamento dos eventos, com tarefas, prazos e alertas.') + `<div class="pn empty" style="padding:40px">Nenhum evento cadastrado ainda.${isAdmin() ? `<br><br>Os 4 eventos de 2027 do calendário aprovado podem ser criados de uma vez, já com as tarefas do modelo e os prazos calculados.<br><br><button class="btn pri" id="semear">Criar os eventos de 2027</button>` : '<br>Peça ao Administrador para criar os eventos de 2027.'}</div>`;
-    if ($('#semear')) $('#semear').onclick = semearEventos; return;
+  S.evId = null; const E = S.eventos, sub = ['visao', 'modelo', 'lixeira'].includes(S.sub) ? S.sub : 'visao';
+  if (!E.length && !(sub === 'lixeira' && isAdmin())) {
+    M().innerHTML = header('Eventos', 'Planejamento dos eventos, com tarefas, prazos e alertas.') + `<div class="pn empty" style="padding:40px">Nenhum evento cadastrado ainda.${isAdmin() ? `<br><br>Os 4 eventos de 2027 do calendário aprovado podem ser criados de uma vez, já com as tarefas do modelo e os prazos calculados.<br><br><button class="btn pri" id="semear">Criar os eventos de 2027</button> <button class="btn" id="novoEv">+ Novo evento</button>${S.lixeira.eventos.length ? ' <button class="btn" id="verLix">Ver Lixeira</button>' : ''}` : '<br>Peça ao Administrador para criar os eventos de 2027.'}</div>`;
+    if ($('#semear')) { $('#semear').onclick = semearEventos; $('#novoEv').onclick = gavetaNovoEvento; if ($('#verLix')) $('#verLix').onclick = () => { S.sub = 'lixeira'; render(); }; } return;
   }
   const AL = alertasEventos(), adm = isAdmin();
-  const tabs = `<div class="tabs">${[['visao', 'Visão geral'], ['modelo', 'Modelo e papéis']].map(([k, l]) => `<button class="${sub === k ? 'on' : ''}" data-sub="${k}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['visao', 'Visão geral'], ['modelo', 'Modelo e papéis']].concat(adm ? [['lixeira', `Lixeira${S.lixeira.eventos.length + S.lixeira.tarefas.length ? ` <span class="c">${S.lixeira.eventos.length + S.lixeira.tarefas.length}</span>` : ''}`]] : []).map(([k, l]) => `<button class="${sub === k ? 'on' : ''}" data-sub="${k}">${l}</button>`).join('')}</div>`;
+  if (sub === 'lixeira' && adm) { M().innerHTML = header('Eventos', 'Nada some de verdade: o que foi excluído fica aqui e volta com um clique.') + tabs + lixeiraHtml(); ligarLixeira(); ligarTabs(); return; }
   if (sub === 'modelo') { M().innerHTML = header('Eventos', 'Modelo de tarefas e papéis. Só o Administrador altera.') + tabs + modeloPapeisHtml(adm); ligarModelo(adm); ligarTabs(); return; }
   const cards = E.map(e => { const T = tarefasDe(e.id), f = T.filter(t => !aberta(t)).length, atr = T.filter(atrasada).length, prox = T.filter(t => aberta(t) && t.data).sort((a, b) => a.data.localeCompare(b.data))[0], ate = difDias(e.data, hojeIso());
     return `<div class="pn evc cl" data-ev="${e.id}" style="border-top:4px solid ${COR_EV[e.tipo]}"><div class="pn-b"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div style="font-size:11.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font-weight:650">${TIPOS[e.tipo] || ''} · ${ST_E[e.status] || 'Planejamento'}</div><div style="font-size:17px;font-weight:750;margin-top:2px">${esc(e.nome)}</div></div><div style="text-align:right"><div style="font-size:22px;font-weight:750;line-height:1">${ate >= 0 ? ate : '—'}</div><div style="font-size:11px;color:var(--mute)">${ate >= 0 ? 'dias' : 'realizado'}</div></div></div>
@@ -613,7 +619,7 @@ async function eventos() {
     <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--soft)"><span>${f} de ${T.length} tarefas</span>${atr ? `<b style="color:var(--bad)">${atr} atrasada${atr > 1 ? 's' : ''}</b>` : '<span>em dia</span>'}</div>
     ${prox ? `<div style="font-size:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span style="color:var(--mute)">Próxima:</span> ${esc(prox.titulo)} <b>· ${ddmm(prox.data)}</b></div>` : ''}</div></div>`; }).join('');
   const atrT = S.tarefas.filter(atrasada).length, sem = S.tarefas.filter(t => aberta(t) && t.data && t.data >= hojeIso() && difDias(t.data, hojeIso()) <= 7).length;
-  M().innerHTML = header('Eventos', `${E.length} eventos · ${S.tarefas.length} tarefas · prazos calculados a partir do modelo`, `<button class="btn" id="irTar">Ver tarefas</button>`) + tabs +
+  M().innerHTML = header('Eventos', `${E.length} eventos · ${S.tarefas.length} tarefas · prazos calculados a partir do modelo`, `<button class="btn" id="irTar">Ver tarefas</button>${adm ? ' <button class="btn pri" id="novoEv">+ Novo evento</button>' : ''}`) + tabs +
     `<div class="g k4" style="margin-bottom:16px"><div class="pn kpi"><div class="l">Próximo evento</div><div class="n" style="font-size:20px">${esc((E.find(e => e.data >= hojeIso()) || {}).nome || '—')}</div><div class="d">${(E.find(e => e.data >= hojeIso()) || {}).data ? 'em ' + difDias(E.find(e => e.data >= hojeIso()).data, hojeIso()) + ' dias' : ''}</div></div>
     <div class="pn kpi"><div class="l">Alertas</div><div class="n ${AL.some(a => a.nivel === 'Erro') ? 'bad' : AL.length ? 'warn' : ''}">${AL.length}</div><div class="d">${AL.filter(a => a.nivel === 'Erro').length} urgentes</div></div>
     <div class="pn kpi"><div class="l">Tarefas atrasadas</div><div class="n ${atrT ? 'bad' : ''}">${atrT}</div><div class="d">em todos os eventos</div></div>
@@ -627,7 +633,7 @@ async function eventos() {
     if (a.ir === 'modelo') { S.sub = 'modelo'; return render(); }
     if (a.ir && a.ir.startsWith('semana:')) { S.page = 'tarefas'; S.tf = Object.assign(S.tf || {}, { periodo: 'semana:' + a.ir.slice(7) }); return render(); }
     if (a.ev) { S.evId = a.ev.id; S.evSub = a.ir === 'dados' ? 'dados' : 'tarefas'; render(); window.scrollTo(0, 0); } });
-  $('#irTar').onclick = () => { S.page = 'tarefas'; render(); };
+  $('#irTar').onclick = () => { S.page = 'tarefas'; render(); }; if ($('#novoEv')) $('#novoEv').onclick = gavetaNovoEvento;
 }
 function ligarTabs() { M().querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub; render(); }); }
 
@@ -672,14 +678,14 @@ async function eventoDetalhe(e) {
     <div><label class="fl">Inscrições abrem</label><input class="fin" type="date" id="eab" value="${e.inscAbre || ''}" ${camposAdm}></div><div><label class="fl">Inscrições fecham</label><input class="fin" type="date" id="efe" value="${e.inscFecha || ''}" ${camposAdm}></div>
     ${e.tipo === 'clipe' ? `<div><label class="fl">Gravação</label><input class="fin" type="date" id="egr" value="${e.gravacao || ''}" ${camposAdm}></div>` : ''}<div><label class="fl">Meta de lucro (R$)</label><input class="fin" id="emeta" inputmode="decimal" value="${e.metaLucro == null ? '' : e.metaLucro}" placeholder="Não registrada" ${edE ? '' : 'disabled'}></div></div>
     <label class="fl">Observações</label><textarea class="fin" id="eobs" rows="3" ${edE ? '' : 'disabled'}>${esc(e.obs || '')}</textarea>
-    ${edE ? '<div style="text-align:right;margin-top:12px"><button class="btn pri" id="esv">Salvar</button></div>' : ''}</div></div>`;
+    ${edE ? `<div style="display:flex;justify-content:space-between;margin-top:12px">${adm ? '<button class="btn" id="exEv" style="color:var(--bad)">Excluir evento</button>' : '<span></span>'}<button class="btn pri" id="esv">Salvar</button></div>` : ''}</div></div>`;
   }
   M().innerHTML = `<div class="ph"><div><button class="btn sm" id="voltarEv">‹ Eventos</button></div><div class="act"></div></div>` + hero + tabs + corpo;
   $('#voltarEv').onclick = () => { S.evId = null; render(); };
   M().querySelectorAll('[data-es]').forEach(b => b.onclick = () => { S.evSub = b.dataset.es; render(); });
   if (sub === 'tarefas') { M().querySelectorAll('[data-etf]').forEach(b => b.onclick = () => { S.etf = b.dataset.etf; render(); }); ligarTarefas(); if ($('#novaT')) $('#novaT').onclick = () => gavetaTarefa(null, e.id); }
   if (sub === 'diario') carregarDiario(e);
-  if (sub === 'dados' && edE) $('#esv').onclick = () => salvarEvento(e);
+  if (sub === 'dados' && edE) { $('#esv').onclick = () => salvarEvento(e); if ($('#exEv')) $('#exEv').onclick = () => excluirEvento(e); }
 }
 function linhaTarefa(t, edT, mostraEv) {
   const e = evDe(t.eventoId) || {}; const ok = !aberta(t);
@@ -713,8 +719,9 @@ function gavetaTarefa(t, evId) {
   <label class="fl">Anotação</label><textarea class="fin" id="tn" rows="3" ${edT ? '' : 'disabled'} placeholder="Ex.: aguardando retorno do fornecedor">${esc(t.nota || '')}</textarea>
   ${!novo && t.ancora ? `<div class="proto" style="margin-top:14px;display:block">Prazo do modelo: ${t.dias >= 0 ? t.dias + ' dias depois' : -t.dias + ' dias antes'} da ${ANC[t.ancora]}.${t.manual ? ' <b>Ajustado à mão</b>: não muda se a data do evento mudar.' : ''}${adm ? '' : ' Só o Administrador altera prazo, papel e responsável.'}</div>` : ''}
   ${!novo && t.feitaPor ? `<div style="font-size:12px;color:var(--mute);margin-top:10px">Concluída por ${esc(t.feitaPor)}${t.feitaEm ? ' em ' + dataHora(t.feitaEm) : ''}</div>` : ''}</div>
-  <div class="df"><button class="btn" id="dc">Fechar</button>${edT ? '<button class="btn pri" id="tsv">Salvar</button>' : ''}</div>`;
+  <div class="df">${!novo && adm ? '<button class="btn" id="tex" style="color:var(--bad);margin-right:auto">Excluir</button>' : ''}<button class="btn" id="dc">Fechar</button>${edT ? '<button class="btn pri" id="tsv">Salvar</button>' : ''}</div>`;
   DR.classList.add('open'); $('#scrim').classList.add('open'); $('#dx').onclick = fecharGaveta; $('#dc').onclick = fecharGaveta;
+  if ($('#tex')) $('#tex').onclick = () => excluirTarefa(t);
   if (!edT) return;
   $('#tsv').onclick = async () => {
     const d = { status: $('#ts').value, nota: $('#tn').value.trim() };
@@ -776,6 +783,64 @@ function ligarModelo(adm) {
       if (t && t !== m.t) { m.t = t; n++; } if (isFinite(d) && d !== m.d) { m.d = d; n++; } if (p !== m.p) { m.p = p; n++; } });
     if (!n) { toast('Nada mudou'); return; } const b = F.writeBatch(db); b.set(F.doc(db, 'config', 'modelo'), assina({ tarefas: M0 })); auditDoc(b, 'config', 'Alterou modelo de tarefas', 'Eventos', '', n + ' ajustes');
     try { await b.commit(); S.modelo = M0; S.audit = null; toast('Modelo salvo'); render(); } catch (x) { toast('Não foi possível salvar: ' + x.message); } };
+}
+
+/* ---------- novo evento, exclusão e lixeira (Administrador) ---------- */
+function gavetaNovoEvento() {
+  const DR = $('#drawer');
+  DR.innerHTML = `<div class="dh"><div style="flex:1"><h2>Novo evento</h2><div style="font-size:12.5px;color:var(--soft);margin-top:4px">As tarefas do modelo são criadas sozinhas, com os prazos calculados.</div></div><button class="ibtn" id="dx">✕</button></div><div class="db">
+  <label class="fl">Nome</label><input class="fin" id="nvn" placeholder="Ex.: Workshop de Bateria">
+  <label class="fl">Tipo</label><select class="fin" id="nvt">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}" ${k === 'outro' ? 'selected' : ''}>${k === 'outro' ? 'Outro (workshop, oficina, show externo…)' : v}</option>`).join('')}</select>
+  <div class="g c11" style="gap:4px 14px"><div><label class="fl" id="nvdl">Data do evento</label><input class="fin" type="date" id="nvd"></div><div id="nvaw"><label class="fl">Antecedência (dias de preparação)</label><input class="fin" type="number" id="nva" value="60" min="7" max="365"></div>
+  <div><label class="fl">Inscrições abrem</label><input class="fin" type="date" id="nvab"></div><div><label class="fl">Inscrições fecham</label><input class="fin" type="date" id="nvfe"></div>
+  <div id="nvgw" style="display:none"><label class="fl">Gravação</label><input class="fin" type="date" id="nvg"></div><div><label class="fl">Local</label><input class="fin" id="nvl" placeholder="A definir"></div></div>
+  <label class="fl">Observações</label><textarea class="fin" id="nvo" rows="2"></textarea>
+  <div class="proto" id="nvinfo" style="margin-top:14px;display:block"></div></div>
+  <div class="df"><button class="btn" id="dc">Cancelar</button><button class="btn pri" id="nvs">Criar evento</button></div>`;
+  DR.classList.add('open'); $('#scrim').classList.add('open'); $('#dx').onclick = fecharGaveta; $('#dc').onclick = fecharGaveta;
+  const info = () => { const tp = $('#nvt').value, n = (S.modelo || MODELO_PADRAO).filter(m => serveTipo(m, tp)).length;
+    $('#nvaw').style.display = tp === 'outro' ? '' : 'none'; $('#nvgw').style.display = tp === 'clipe' ? '' : 'none'; $('#nvdl').textContent = tp === 'clipe' ? 'Lançamento' : 'Data do evento';
+    $('#nvinfo').innerHTML = tp === 'outro' ? `Lista enxuta de <b>${n} tarefas</b> básicas, com os prazos encolhidos para caber na antecedência. Sem datas de inscrição, as tarefas de inscrição ficam de fora. Depois dá para criar outras tarefas e marcar as que não servem.` : `Modelo completo de <b>${n} tarefas</b> para ${TIPOS[tp]}, com os prazos padrão.`; };
+  $('#nvt').onchange = info; info();
+  $('#nvs').onclick = async () => {
+    const tp = $('#nvt').value, ev = { nome: $('#nvn').value.trim(), tipo: tp, data: $('#nvd').value, inscAbre: $('#nvab').value, inscFecha: $('#nvfe').value, gravacao: tp === 'clipe' ? $('#nvg').value : '', local: $('#nvl').value.trim(), obs: $('#nvo').value.trim(), status: 'planejamento', metaLucro: null };
+    if (!ev.nome || !ev.data) { toast('Preencha nome e data'); return; }
+    if ((ev.inscAbre && !ev.inscFecha) || (!ev.inscAbre && ev.inscFecha)) { toast('Preencha as duas datas de inscrição, ou nenhuma'); return; }
+    const ant = Math.max(7, Math.min(365, parseInt($('#nva').value, 10) || 60)), escala = tp === 'outro' ? ant / 150 : 1;
+    if (tp === 'outro') ev.antecedencia = ant;
+    const M0 = (S.modelo || MODELO_PADRAO).filter(m => serveTipo(m, tp) && (ev.inscAbre || !['abre', 'fecha'].includes(m.a)));
+    const id = norm(ev.nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + ev.data.slice(0, 4) + '-' + Math.random().toString(36).slice(2, 6);
+    const b = F.writeBatch(db); b.set(F.doc(db, 'eventos', id), assina(Object.assign({}, ev)));
+    M0.forEach((m, i) => { const d = m.a === 'ev' && m.d < 0 ? Math.round(m.d * escala) : m.d; b.set(F.doc(db, 'tarefas', id + '-' + m.id), assina({ eventoId: id, modeloId: m.id, f: m.f, titulo: m.t, ancora: m.a, dias: d, papel: m.p, data: prazoDe(ev, m.a, d), status: 'aberta', manual: false, responsavel: '', nota: '', ordem: i })); });
+    auditDoc(b, 'eventos', 'Criou evento', ev.nome, '', `${TIPOS[tp]} · ${ddmmaa(ev.data)} · ${M0.length} tarefas`);
+    try { await b.commit(); S.eventos = null; S.audit = null; fecharGaveta(); toast(`Evento criado com ${M0.length} tarefas`); S.evId = id; S.evSub = 'tarefas'; render(); } catch (x) { toast('Não foi possível criar: ' + x.message); }
+  };
+}
+async function excluirEvento(e) {
+  const n = tarefasDe(e.id).length;
+  if (!confirm(`Excluir "${e.nome}"?\n\nO evento e as ${n} tarefas dele saem das telas, mas ficam na Lixeira e podem ser restaurados a qualquer momento.`)) return;
+  const b = F.writeBatch(db); b.update(F.doc(db, 'eventos', e.id), assina({ excluido: true, excluidoPor: S.user.email.toLowerCase(), excluidoEm: F.serverTimestamp() }));
+  auditDoc(b, 'eventos', 'Excluiu evento (foi para a Lixeira)', e.nome, '', `${n} tarefas junto`);
+  try { await b.commit(); S.eventos = null; S.audit = null; S.evId = null; toast('Evento movido para a Lixeira'); render(); } catch (x) { toast('Não foi possível excluir: ' + x.message); }
+}
+async function excluirTarefa(t) {
+  const ev = evDe(t.eventoId); if (!confirm(`Excluir a tarefa "${t.titulo}"?\n\nEla vai para a Lixeira e pode ser restaurada.`)) return;
+  const b = F.writeBatch(db); b.update(F.doc(db, 'tarefas', t.id), assina({ excluido: true, excluidoPor: S.user.email.toLowerCase(), excluidoEm: F.serverTimestamp() }));
+  auditDoc(b, 'tarefas', 'Excluiu tarefa (foi para a Lixeira)', `${ev ? ev.nome + ' · ' : ''}${t.titulo}`, '', '');
+  try { await b.commit(); S.eventos = null; S.audit = null; fecharGaveta(); toast('Tarefa movida para a Lixeira'); render(); } catch (x) { toast('Não foi possível excluir: ' + x.message); }
+}
+function lixeiraHtml() {
+  const LE = S.lixeira.eventos, LT = S.lixeira.tarefas, quando = x => `${esc(x.excluidoPor || '')}${x.excluidoEm ? ' · ' + dataHora(x.excluidoEm) : ''}`;
+  if (!LE.length && !LT.length) return '<div class="pn empty" style="padding:40px">A Lixeira está vazia.<br><small>Quando um evento ou uma tarefa for excluído, ele aparece aqui e pode ser restaurado.</small></div>';
+  return `${LE.length ? `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Eventos excluídos</h2></div><table class="tb"><tr><th>Evento</th><th>Data</th><th>Tarefas</th><th>Excluído por</th><th></th></tr>${LE.map(e => `<tr><td><b>${esc(e.nome)}</b><div style="font-size:11.5px;color:var(--mute)">${TIPOS[e.tipo] || ''}</div></td><td>${ddmmaa(e.data)}</td><td>${S.lixeira.todas.filter(t => t.eventoId === e.id && !t.excluido).length}</td><td style="font-size:12.5px;color:var(--soft)">${quando(e)}</td><td style="text-align:right"><button class="btn sm" data-rev="${e.id}">Restaurar</button></td></tr>`).join('')}</table></div>` : ''}
+  ${LT.length ? `<div class="pn"><div class="pn-h"><h2>Tarefas excluídas</h2></div><table class="tb"><tr><th>Tarefa</th><th>Evento</th><th>Prazo</th><th>Excluída por</th><th></th></tr>${LT.map(t => `<tr><td><b>${esc(t.titulo)}</b></td><td>${esc((evDe(t.eventoId) || {}).nome || '')}</td><td>${ddmm(t.data)}</td><td style="font-size:12.5px;color:var(--soft)">${quando(t)}</td><td style="text-align:right"><button class="btn sm" data-rta="${t.id}">Restaurar</button></td></tr>`).join('')}</table></div>` : ''}`;
+}
+function ligarLixeira() {
+  const restaurar = async (col, x, nome) => { const b = F.writeBatch(db); b.update(F.doc(db, col, x.id), assina({ excluido: false, excluidoPor: '', excluidoEm: null }));
+    auditDoc(b, col, col === 'eventos' ? 'Restaurou evento da Lixeira' : 'Restaurou tarefa da Lixeira', nome, '', '');
+    try { await b.commit(); S.eventos = null; S.audit = null; toast('Restaurado'); render(); } catch (e) { toast('Não foi possível restaurar: ' + e.message); } };
+  M().querySelectorAll('[data-rev]').forEach(b => b.onclick = () => { const e = S.lixeira.eventos.find(x => x.id === b.dataset.rev); restaurar('eventos', e, e.nome); });
+  M().querySelectorAll('[data-rta]').forEach(b => b.onclick = () => { const t = S.lixeira.tarefas.find(x => x.id === b.dataset.rta); restaurar('tarefas', t, ((evDe(t.eventoId) || {}).nome || '') + ' · ' + t.titulo); });
 }
 
 /* ---------- tela Tarefas (todos os eventos) ---------- */
