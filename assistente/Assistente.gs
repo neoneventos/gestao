@@ -11,6 +11,7 @@ var PROJETO = 'neon-gestao';
 var FIREBASE_WEB_KEY = 'AIzaSyA4vhNqR5Gcz9gQZpi9WZdt6_U0sUtQSFA'; // chave pública do site (não é segredo)
 var MANUAL_URL = 'https://neoneventos.github.io/gestao/manual.md';
 var LIMITE_DIA = 40;
+var TEMPOS = [];
 
 function doPost(e) {
   try {
@@ -75,15 +76,15 @@ function manual_() {
 
 // Escolhe sozinho um modelo "Flash" disponível na cota gratuita (os nomes mudam com o tempo).
 function modelos_() {
-  var c = CacheService.getScriptCache(), m = c.get('modelos');
+  var c = CacheService.getScriptCache(), m = c.get('modelos2');
   if (m) return JSON.parse(m);
   var chave = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
   var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': chave }, muteHttpExceptions: true });
   var lista = (JSON.parse(r.getContentText()).models || []).filter(function (x) {
     return (x.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && /flash/.test(x.name) && !/image|tts|audio|live|preview|exp|thinking/.test(x.name);
   }).map(function (x) { return x.name; });
-  lista.sort(function (a, b) { var va = parseFloat((a.match(/(\d+(\.\d+)?)/) || [0, 0])[1]), vb = parseFloat((b.match(/(\d+(\.\d+)?)/) || [0, 0])[1]); return vb - va || (/lite/.test(a) ? 1 : 0) - (/lite/.test(b) ? 1 : 0); });
-  c.put('modelos', JSON.stringify(lista.slice(0, 4)), 86400);
+  lista.sort(function (a, b) { var va = parseFloat((a.match(/(\d+(\.\d+)?)/) || [0, 0])[1]), vb = parseFloat((b.match(/(\d+(\.\d+)?)/) || [0, 0])[1]); return (/lite/.test(b) ? 1 : 0) - (/lite/.test(a) ? 1 : 0) || vb - va; });
+  c.put('modelos2', JSON.stringify(lista.slice(0, 4)), 86400);
   return lista.slice(0, 4);
 }
 
@@ -97,22 +98,33 @@ function perguntarIA_(conteudos) {
   var ultimo = '';
   var lista = modelos_();
   for (var i = 0; i < lista.length; i++) {
-    var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/' + lista[i] + ':generateContent', {
-      method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': chave }, muteHttpExceptions: true,
-      payload: JSON.stringify({ systemInstruction: { parts: [{ text: instrucao }] }, contents: conteudos, generationConfig: { temperature: 0.2, maxOutputTokens: 900 } }) });
-    if (r.getResponseCode() === 200) {
-      var j = JSON.parse(r.getContentText());
-      var partes = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-      var texto = partes.map(function (p) { return p.text || ''; }).join('').trim();
-      if (texto) return texto;
+    // 1ª tentativa: resposta direta, sem tempo de raciocínio; se o modelo não aceitar o ajuste, tenta sem ele
+    var configs = [{ temperature: 0.2, maxOutputTokens: 900, thinkingConfig: { thinkingBudget: 0 } }, { temperature: 0.2, maxOutputTokens: 900, thinkingConfig: { thinkingLevel: 'low' } }, { temperature: 0.2, maxOutputTokens: 900 }];
+    for (var k = 0; k < configs.length; k++) {
+      var t0 = Date.now();
+      var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/' + lista[i] + ':generateContent', {
+        method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': chave }, muteHttpExceptions: true,
+        payload: JSON.stringify({ systemInstruction: { parts: [{ text: instrucao }] }, contents: conteudos, generationConfig: configs[k] }) });
+      TEMPOS.push(lista[i].replace('models/', '') + ' [ajuste ' + (k + 1) + ']: ' + r.getResponseCode() + ' em ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
+      if (r.getResponseCode() === 200) {
+        var j = JSON.parse(r.getContentText());
+        var partes = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+        var texto = partes.filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('').trim();
+        if (texto) return texto;
+      }
+      ultimo = r.getResponseCode();
+      if (r.getResponseCode() !== 400) break; // 400 = ajuste não aceito: tenta o próximo ajuste; outro erro: próximo modelo
     }
-    ultimo = r.getResponseCode();
   }
   throw new Error('IA indisponível ' + ultimo);
 }
 
 // Rode esta função uma vez, pelo editor, para conferir se a chave e a IA funcionam.
 function testarAssistente() {
-  Logger.log('Modelos disponíveis: ' + modelos_().join(', '));
-  Logger.log(perguntarIA_([{ role: 'user', parts: [{ text: 'Como eu marco uma tarefa como feita?' }] }]));
+  CacheService.getScriptCache().remove('modelos2');
+  Logger.log('Modelos (em ordem de preferência): ' + modelos_().join(', '));
+  var t0 = Date.now(), resp = perguntarIA_([{ role: 'user', parts: [{ text: 'Como eu marco uma tarefa como feita?' }] }]);
+  Logger.log('Tentativas: ' + TEMPOS.join(' | '));
+  Logger.log('Tempo total: ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
+  Logger.log(resp);
 }
