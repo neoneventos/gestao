@@ -896,7 +896,7 @@ function montarAssistente() {
   $('#ast').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#asf').requestSubmit(); } };
   $('#asf').onsubmit = e => { e.preventDefault(); enviarAssistente($('#ast').value); };
 }
-const mdLeve = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[-*] (.+)$/gm, '• $1').replace(/\n/g, '<br>');
+const mdLeve = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+?)\*(?=[\s.,:;)!?]|$)/gm, '$1<i>$2</i>').replace(/^\s*[-*] (.+)$/gm, '• $1').replace(/\n/g, '<br>');
 function desenharAssistente() {
   const sug = ['Como crio um evento?', 'O que é "prazo fora de ordem"?', 'Como recupero algo excluído?', 'Como marco uma tarefa como feita?'];
   $('#asm').innerHTML = AS.msgs.length ? AS.msgs.map(m => `<div class="as-msg ${m.de}">${m.de === 'ia' ? mdLeve(m.texto) : esc(m.texto)}</div>`).join('') + (AS.enviando ? '<div class="as-msg ia as-dig">Pensando…</div>' : '')

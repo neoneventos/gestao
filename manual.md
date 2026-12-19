@@ -30,6 +30,7 @@ Sistema próprio da Neon Escola de Música (São Bernardo do Campo) para a gest�
 - Visão geral: cartões de cada evento (dias que faltam, local, andamento das tarefas, próxima tarefa), indicadores, Central de alertas e Linha do tempo do ano.
 - Eventos de 2027 cadastrados: Neon Festival (20/06), Recital de Gala (26/09), Vídeo Clipe Kids (lançamento online; gravações no 1º semestre) e Espetáculo Neon (28/11). As datas oficiais são as que estão no sistema.
 - Novo evento (só Administrador): em Gestão de eventos › Eventos, botão "+ Novo evento", no canto superior direito. Escolha nome, tipo, data, período de inscrição (opcional), local e observações. Tipos: Festival, Recital, Espetáculo, Videoclipe e Outro.
+- Passo a passo para workshop ou evento menor: Gestão de eventos › Eventos › botão "+ Novo evento" › escreva o nome › em Tipo, escolha "Outro" › preencha a data › no campo "Antecedência (dias de preparação)" coloque quantos dias faltam para o evento (por exemplo, 45) › datas de inscrição só se houver inscrição › botão "Criar evento".
 - Tipo Outro serve para workshop, oficina, show externo e eventos menores: cria uma lista enxuta de tarefas básicas e encolhe os prazos para a antecedência informada (por exemplo, 45 dias de preparação). Sem datas de inscrição, as tarefas de inscrição não são criadas.
 - No Videoclipe, a data do evento é o lançamento, e existe um campo "Gravação". As tarefas de produção ficam sem prazo até a gravação ser marcada.
 - Página do evento: clique no cartão. Abas: Tarefas, Onde paramos e Dados do evento. O botão "‹ Eventos" volta para a lista.
@@ -44,7 +45,7 @@ Sistema próprio da Neon Escola de Música (São Bernardo do Campo) para a gest�
 - Tarefas de definição (formato, local, orçamento, preço, tabela da equipe, visita técnica, confirmação do local e reunião de alinhamento) precisam ficar prontas antes de abrir as inscrições. Quando as inscrições abrem cedo, o prazo delas é puxado para antes da abertura.
 - Marcar como feita: clique na caixinha ao lado da tarefa. Clicar de novo reabre.
 - Detalhes da tarefa: clique no nome. Dá para mudar a situação (A fazer, Em andamento, Feita, Não se aplica) e escrever uma anotação. Prazo, papel, responsável, título e fase só o Administrador muda.
-- Tarefa que não serve para aquele evento: marque "Não se aplica".
+- Tarefa que não serve para aquele evento: clique no nome da tarefa e, no campo "Situação", escolha "Não se aplica". Esse é o caminho recomendado; excluir a tarefa é só para o Administrador.
 - Nova tarefa: na aba Tarefas do evento, botão "+ Tarefa" (quem tem Editar em Tarefas).
 - Responsável: por padrão é a pessoa do papel da tarefa (definida em Modelo e papéis). O Administrador pode colocar um responsável específico numa tarefa.
 - Tela Tarefas (menu): todas as tarefas de todos os eventos, com filtros Atrasadas, Próximos 7 dias, Próximos 30 dias, Todas abertas e Feitas, por papel, por evento e "Só as minhas".
@@ -77,7 +78,7 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 
 ## Lixeira (só Administrador)
 - Para abrir a Lixeira: no menu lateral, clique em Gestão de eventos › Eventos e depois na aba "Lixeira", ao lado das abas "Visão geral" e "Modelo e papéis". A aba só aparece para o Administrador. A Lixeira não é um item do menu lateral.
-- Excluir evento: Gestão de eventos › Eventos › clique no cartão do evento › aba "Dados do evento" › botão "Excluir evento", no canto inferior esquerdo. Excluir tarefa: clique no nome da tarefa › botão "Excluir" no rodapé da ficha.
+- Excluir evento: Gestão de eventos › Eventos › clique no cartão do evento › aba "Dados do evento" › botão "Excluir evento", no canto inferior esquerdo. Excluir tarefa (só Administrador): clique no nome da tarefa › botão "Excluir" no rodapé da ficha.
 - Restaurar: na aba Lixeira, botão "Restaurar" na linha do item.
 - Nada é apagado de verdade: o item vai para a Lixeira, com quem excluiu e quando, e volta com "Restaurar". Um evento restaurado volta com as tarefas dele.
 - Edições comuns (mudar data, local, situação) não têm botão de desfazer; o Registro de ações mostra o valor antigo e o novo para refazer à mão.
