@@ -66,10 +66,10 @@ function dentroDoLimite_(email) {
 }
 
 function manual_() {
-  var c = CacheService.getScriptCache(), m = c.get('manual');
+  var c = CacheService.getScriptCache(), m = c.get('manual3');
   if (m) return m;
   m = UrlFetchApp.fetch(MANUAL_URL, { muteHttpExceptions: true }).getContentText();
-  if (m.length < 90000) c.put('manual', m, 3600);
+  if (m.length < 90000) c.put('manual3', m, 900); // manual atualizado chega em até 15 minutos
   return m;
 }
 
@@ -98,7 +98,7 @@ function perguntarIA_(conteudos) {
   var lista = modelos_();
   for (var i = 0; i < lista.length; i++) {
     // 1ª tentativa: resposta direta, sem tempo de raciocínio; se o modelo não aceitar o ajuste, tenta sem ele
-    var configs = [{ temperature: 0.2, maxOutputTokens: 900, thinkingConfig: { thinkingBudget: 0 } }, { temperature: 0.2, maxOutputTokens: 900, thinkingConfig: { thinkingLevel: 'low' } }, { temperature: 0.2, maxOutputTokens: 900 }];
+    var configs = [{ temperature: 0.2, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } }, { temperature: 0.2, maxOutputTokens: 2048, thinkingConfig: { thinkingLevel: 'low' } }, { temperature: 0.2, maxOutputTokens: 2048 }];
     for (var k = 0; k < configs.length; k++) {
       var t0 = Date.now();
       var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/' + lista[i] + ':generateContent', {
@@ -109,7 +109,7 @@ function perguntarIA_(conteudos) {
         var j = JSON.parse(r.getContentText());
         var partes = (((j.candidates || [])[0] || {}).content || {}).parts || [];
         var texto = partes.filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('').trim();
-        if (texto) return texto;
+        if (texto) return texto + ((((j.candidates || [])[0] || {}).finishReason === 'MAX_TOKENS') ? '…' : '');
       }
       ultimo = r.getResponseCode();
       if (r.getResponseCode() !== 400) break; // 400 = ajuste não aceito: tenta o próximo ajuste; outro erro: próximo modelo
