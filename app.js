@@ -525,6 +525,10 @@ const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const dsem = s => s ? DSEM[deIso(s).getDay()] : '';
 const ancoraData = (ev, a) => ({ ev: ev.data, abre: ev.inscAbre, fecha: ev.inscFecha, grav: ev.gravacao })[a] || '';
 const prazoDe = (ev, a, d) => { const b = ancoraData(ev, a); return b ? somaDias(b, d) : ''; };
+// Tarefas que precisam estar prontas ANTES de abrir as inscrições (dias antes da abertura, no máximo).
+// Quando as inscrições abrem cedo, o prazo delas é puxado para antes da abertura.
+const ANTES_ABRIR = { t01: -45, t02: -40, t03: -35, t04: -30, t05: -30, t06: -30, t07: -21, t08: -25 };
+const prazoT = (ev, mid, a, d) => { const p = prazoDe(ev, a, d), lim = ANTES_ABRIR[mid]; if (!lim || !ev.inscAbre || !p) return p; const q = somaDias(ev.inscAbre, lim); return q < p ? q : p; };
 const serveTipo = (m, tipo) => tipo === 'outro' ? BASICO_OUTRO.includes(m.id) : (!m.so || m.so.includes(tipo)) && (!m.nao || !m.nao.includes(tipo));
 const isAdmin = () => S.me && S.me.perfil === 'admin';
 const assina = o => Object.assign(o, { atualizadoPor: S.user.email.toLowerCase(), atualizadoEm: F.serverTimestamp() });
@@ -556,7 +560,8 @@ function alertasEventos() {
     const T = tarefasDe(e.id), atr = T.filter(atrasada);
     if (atr.length) add('Erro', e, `${atr.length} ${atr.length === 1 ? 'tarefa atrasada' : 'tarefas atrasadas'}`, 'A mais antiga: ' + atr.sort((a, b) => a.data.localeCompare(b.data))[0].titulo, 'tarefas');
     const ate = difDias(e.data, hj);
-    if (!e.local && ate <= 150) add(ate <= 120 ? 'Erro' : 'Atenção', e, 'Local ainda não definido', `Faltam ${ate} dias. O modelo pede o local confirmado até ${ddmm(somaDias(e.data, -120))}.`, 'dados');
+    const jan = e.tipo === 'outro' ? (e.antecedencia || 60) : 150, lim = Math.round(jan * 0.8);
+    if (!e.local && ate <= jan) add(ate <= lim ? 'Erro' : 'Atenção', e, 'Local ainda não definido', `Faltam ${ate} dias. O modelo pede o local confirmado até ${ddmm(somaDias(e.data, -lim))}.`, 'dados');
     if (e.tipo === 'clipe' && !e.gravacao) add('Atenção', e, 'Data de gravação não definida', `${T.filter(t => !t.data).length} tarefas de produção estão sem prazo até a data ser marcada.`, 'dados');
     if (e.metaLucro == null && e.inscAbre && difDias(e.inscAbre, hj) <= 21) add('Atenção', e, 'Meta de lucro não registrada', `As inscrições abrem em ${ddmm(e.inscAbre)}. Registre a meta para comparar no fechamento.`, 'dados');
     [['inscAbre', 'abertura'], ['inscFecha', 'fechamento']].forEach(([k, n]) => { const d = e[k]; if (d && [0, 6].includes(deIso(d).getMonth()) && !(e.tipo === 'clipe' && k === 'inscFecha')) add('Atenção', e, `${n === 'abertura' ? 'Abertura' : 'Fechamento'} das inscrições em mês de férias (${ddmm(d)})`, 'Em férias a resposta das famílias costuma cair.', 'dados'); });
@@ -564,6 +569,8 @@ function alertasEventos() {
     if (e.inscFecha && e.tipo !== 'clipe' && difDias(e.data, e.inscFecha) < 35) add('Atenção', e, 'Pouco tempo entre fechar inscrições e o evento', `${difDias(e.data, e.inscFecha)} dias para formar bandas e ensaiar (o modelo prevê 45).`, 'dados');
     const semResp = T.filter(t => aberta(t) && !quem(t)); if (semResp.length) add('Atenção', e, `${semResp.length} tarefas sem responsável`, 'Defina quem ocupa cada papel em Modelo e papéis.', 'tarefas');
   });
+  // prazos fora de ordem (ex.: preço e local depois da abertura das inscrições)
+  const desat = prazosDesatualizados(); if (desat.length) add('Erro', null, `${desat.length} prazos fora de ordem`, `Tarefas de definição (formato, local, preço, equipe) estão caindo depois da abertura das inscrições. ${isAdmin() ? 'Clique para corrigir.' : 'O Administrador corrige com um clique.'}`, 'corrigir');
   // choques entre eventos
   const pico = e => { const c = e.tipo === 'clipe' ? e.gravacao : e.data; return c ? [somaDias(c, -28), c] : null; };
   for (let i = 0; i < ativos.length; i++) for (let j = 0; j < ativos.length; j++) {
@@ -578,13 +585,22 @@ function alertasEventos() {
   const ord = { Erro: 0, 'Atenção': 1 }; return A.sort((a, b) => ord[a.nivel] - ord[b.nivel]);
 }
 
+function prazosDesatualizados() { return S.tarefas.filter(t => !t.manual && t.ancora && t.modeloId && aberta(t)).map(t => [t, prazoT(evDe(t.eventoId) || {}, t.modeloId, t.ancora, t.dias)]).filter(([t, nd]) => nd && nd !== t.data); }
+async function corrigirPrazos() {
+  const L = prazosDesatualizados(); if (!L.length) return;
+  if (!confirm(`Corrigir ${L.length} prazos?\n\nAs tarefas de definição passam a vencer antes da abertura das inscrições. Prazos ajustados à mão não mudam.`)) return;
+  const b = F.writeBatch(db); L.forEach(([t, nd]) => b.update(F.doc(db, 'tarefas', t.id), assina({ data: nd })));
+  new Set(L.map(([t]) => t.eventoId)).forEach(id => auditDoc(b, 'tarefas', 'Corrigiu prazos fora de ordem', (evDe(id) || {}).nome || id, '', L.filter(([t]) => t.eventoId === id).length + ' tarefas'));
+  try { await b.commit(); L.forEach(([t, nd]) => t.data = nd); S.audit = null; toast(`${L.length} prazos corrigidos`); render(); } catch (e) { toast('Não foi possível corrigir: ' + e.message); }
+}
+
 /* ---------- linha do tempo do ano ---------- */
 function linhaDoTempo() {
   const E = S.eventos.filter(e => e.status !== 'cancelado'); if (!E.length) return '';
   const ano = +(E[0].data || hojeIso()).slice(0, 4), ini = `${ano}-01-01`, fim = `${ano}-12-31`, tot = difDias(fim, ini) + 1;
   const W = 1000, L = 150, R = 16, x = s => L + Math.max(0, Math.min(tot, difDias(s, ini))) / tot * (W - L - R), RH = 34, H = 28 + E.length * RH + 26;
   const meses = MESES.map((m, i) => { const s = `${ano}-${pad(i + 1)}-01`; return `<line x1="${x(s)}" y1="22" x2="${x(s)}" y2="${H - 22}" stroke="var(--line)"/><text x="${x(s) + 3}" y="16" font-size="10.5" fill="var(--mute)">${m.slice(0, 3)}</text>`; }).join('');
-  const rows = E.map((e, i) => { const y = 30 + i * RH, c = COR_EV[e.tipo] || '#4F46E5', ini0 = e.tipo === 'clipe' && e.inscAbre ? somaDias(e.inscAbre, -30) : somaDias(e.data, -150);
+  const rows = E.map((e, i) => { const y = 30 + i * RH, c = COR_EV[e.tipo] || '#4F46E5', ini0 = tarefasDe(e.id).map(t => t.data).filter(Boolean).sort()[0] || somaDias(e.data, e.tipo === 'outro' ? -(e.antecedencia || 60) : -150);
     const pk = e.tipo === 'clipe' ? e.gravacao : e.data; let s = `<text x="${L - 10}" y="${y + 13}" font-size="12" text-anchor="end" fill="var(--ink)" font-weight="600">${esc(e.nome)}</text>`;
     s += `<rect x="${x(ini0)}" y="${y + 3}" width="${Math.max(2, x(e.data) - x(ini0))}" height="16" rx="4" fill="${c}" opacity=".13"/>`;
     if (e.inscAbre && e.inscFecha) s += `<rect x="${x(e.inscAbre)}" y="${y + 3}" width="${Math.max(2, x(e.inscFecha) - x(e.inscAbre))}" height="16" rx="4" fill="${c}" opacity=".38"><title>Inscrições ${ddmm(e.inscAbre)} a ${ddmm(e.inscFecha)}</title></rect>`;
@@ -592,7 +608,7 @@ function linhaDoTempo() {
     s += `<path d="M${x(e.data)} ${y - 1}l7 12l-7 12l-7-12z" fill="${c}" stroke="#fff" stroke-width="1.5"><title>${esc(e.nome)} · ${ddmmaa(e.data)}</title></path>`;
     return s; }).join('');
   const hj = hojeIso(); const today = hj >= ini && hj <= fim ? `<line x1="${x(hj)}" y1="22" x2="${x(hj)}" y2="${H - 22}" stroke="#C0262D" stroke-dasharray="3 3"/><text x="${x(hj) + 3}" y="${H - 10}" font-size="10.5" fill="#C0262D">hoje</text>` : '';
-  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Linha do tempo ${ano}</h2><div class="r legend"><span><i style="background:#4F46E522"></i>Preparação (desde D-150)</span><span><i style="background:#4F46E566"></i>Inscrições</span><span><i style="background:#4F46E5"></i>Reta final (ensaios e produção)</span><span>◆ Evento</span></div></div>
+  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Linha do tempo ${ano}</h2><div class="r legend"><span><i style="background:#4F46E522"></i>Preparação (da primeira tarefa ao evento)</span><span><i style="background:#4F46E566"></i>Inscrições</span><span><i style="background:#4F46E5"></i>Reta final (ensaios e produção)</span><span>◆ Evento</span></div></div>
   <div class="pn-b" style="padding-top:4px"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${meses}${rows}${today}</svg>
   <div style="font-size:12px;color:var(--mute)">Barras escuras que se encostam em linhas diferentes mostram choques de equipe. O Videoclipe usa a data de gravação como reta final.</div></div></div>`;
 }
@@ -631,6 +647,7 @@ async function eventos() {
   M().querySelectorAll('[data-ev]').forEach(c => c.onclick = () => { S.evId = c.dataset.ev; S.evSub = 'tarefas'; render(); window.scrollTo(0, 0); });
   M().querySelectorAll('[data-al]').forEach(r => r.onclick = () => { const a = AL[+r.dataset.al];
     if (a.ir === 'modelo') { S.sub = 'modelo'; return render(); }
+    if (a.ir === 'corrigir') { if (isAdmin()) corrigirPrazos(); return; }
     if (a.ir && a.ir.startsWith('semana:')) { S.page = 'tarefas'; S.tf = Object.assign(S.tf || {}, { periodo: 'semana:' + a.ir.slice(7) }); return render(); }
     if (a.ev) { S.evId = a.ev.id; S.evSub = a.ir === 'dados' ? 'dados' : 'tarefas'; render(); window.scrollTo(0, 0); } });
   $('#irTar').onclick = () => { S.page = 'tarefas'; render(); }; if ($('#novoEv')) $('#novoEv').onclick = gavetaNovoEvento;
@@ -645,7 +662,7 @@ async function semearEventos() {
   b.set(F.doc(db, 'config', 'papeis'), assina({ papeis: PAPEIS_SUG }));
   EVENTOS_2027.forEach(e => { const ev = Object.assign({ status: 'planejamento', local: '', metaLucro: null, gravacao: e.gravacao || '' }, e); delete ev.id;
     b.set(F.doc(db, 'eventos', e.id), assina(Object.assign({}, ev)));
-    MODELO_PADRAO.filter(m => serveTipo(m, e.tipo)).forEach((m, i) => { n++; b.set(F.doc(db, 'tarefas', e.id + '-' + m.id), assina({ eventoId: e.id, modeloId: m.id, f: m.f, titulo: m.t, ancora: m.a, dias: m.d, papel: m.p, data: prazoDe(ev, m.a, m.d), status: 'aberta', manual: false, responsavel: '', nota: '', ordem: i })); });
+    MODELO_PADRAO.filter(m => serveTipo(m, e.tipo)).forEach((m, i) => { n++; b.set(F.doc(db, 'tarefas', e.id + '-' + m.id), assina({ eventoId: e.id, modeloId: m.id, f: m.f, titulo: m.t, ancora: m.a, dias: m.d, papel: m.p, data: prazoT(ev, m.id, m.a, m.d), status: 'aberta', manual: false, responsavel: '', nota: '', ordem: i })); });
     auditDoc(b, 'eventos', 'Criou evento', e.nome, '', `${MODELO_PADRAO.filter(m => serveTipo(m, e.tipo)).length} tarefas`); });
   auditDoc(b, 'config', 'Definiu modelo e papéis', 'Eventos', '', 'Sugestão inicial');
   try { await b.commit(); S.eventos = null; S.audit = null; toast(`4 eventos e ${n} tarefas criados`); render(); } catch (e) { toast('Não foi possível criar: ' + e.message); }
@@ -744,7 +761,7 @@ async function salvarEvento(e) {
   const mud = {}; Object.keys(d).forEach(k => { if ((e[k] == null ? '' : e[k]) !== (d[k] == null ? '' : d[k])) mud[k] = d[k]; });
   if (!Object.keys(mud).length) { toast('Nada mudou'); return; }
   const datasMudaram = ['data', 'inscAbre', 'inscFecha', 'gravacao'].some(k => k in mud), novoEv = Object.assign({}, e, mud);
-  const recalc = datasMudaram ? tarefasDe(e.id).filter(t => !t.manual && t.ancora).map(t => [t, prazoDe(novoEv, t.ancora, t.dias)]).filter(([t, nd]) => nd !== t.data) : [];
+  const recalc = datasMudaram ? tarefasDe(e.id).filter(t => !t.manual && t.ancora).map(t => [t, prazoT(novoEv, t.modeloId, t.ancora, t.dias)]).filter(([t, nd]) => nd !== t.data) : [];
   if (recalc.length && !confirm(`${recalc.length} prazos de tarefas vão ser recalculados pela nova data. Continuar?`)) return;
   const b = F.writeBatch(db); b.update(F.doc(db, 'eventos', e.id), assina(Object.assign({}, mud)));
   const nomes = { status: 'Status', local: 'Local', metaLucro: 'Meta de lucro', obs: 'Observações', nome: 'Nome', data: 'Data', inscAbre: 'Abertura das inscrições', inscFecha: 'Fechamento das inscrições', gravacao: 'Gravação' };
@@ -811,7 +828,7 @@ function gavetaNovoEvento() {
     const M0 = (S.modelo || MODELO_PADRAO).filter(m => serveTipo(m, tp) && (ev.inscAbre || !['abre', 'fecha'].includes(m.a)));
     const id = norm(ev.nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + ev.data.slice(0, 4) + '-' + Math.random().toString(36).slice(2, 6);
     const b = F.writeBatch(db); b.set(F.doc(db, 'eventos', id), assina(Object.assign({}, ev)));
-    M0.forEach((m, i) => { const d = m.a === 'ev' && m.d < 0 ? Math.round(m.d * escala) : m.d; b.set(F.doc(db, 'tarefas', id + '-' + m.id), assina({ eventoId: id, modeloId: m.id, f: m.f, titulo: m.t, ancora: m.a, dias: d, papel: m.p, data: prazoDe(ev, m.a, d), status: 'aberta', manual: false, responsavel: '', nota: '', ordem: i })); });
+    M0.forEach((m, i) => { const d = m.a === 'ev' && m.d < 0 ? Math.round(m.d * escala) : m.d; b.set(F.doc(db, 'tarefas', id + '-' + m.id), assina({ eventoId: id, modeloId: m.id, f: m.f, titulo: m.t, ancora: m.a, dias: d, papel: m.p, data: prazoT(ev, m.id, m.a, d), status: 'aberta', manual: false, responsavel: '', nota: '', ordem: i })); });
     auditDoc(b, 'eventos', 'Criou evento', ev.nome, '', `${TIPOS[tp]} · ${ddmmaa(ev.data)} · ${M0.length} tarefas`);
     try { await b.commit(); S.eventos = null; S.audit = null; fecharGaveta(); toast(`Evento criado com ${M0.length} tarefas`); S.evId = id; S.evSub = 'tarefas'; render(); } catch (x) { toast('Não foi possível criar: ' + x.message); }
   };
