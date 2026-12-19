@@ -509,7 +509,7 @@ const EVENTOS_2027 = [
   { id: 'festival-2027', nome: 'Neon Festival', tipo: 'festival', data: '2027-06-20', inscAbre: '2027-03-15', inscFecha: '2027-05-06', obs: 'Superstars + Family Time + Práticas de Banda, num dia só.' },
   { id: 'recital-2027', nome: 'Recital de Gala', tipo: 'recital', data: '2027-09-26', inscAbre: '2027-06-01', inscFecha: '2027-08-12', obs: '' },
   { id: 'espetaculo-2027', nome: 'Espetáculo Neon', tipo: 'espetaculo', data: '2027-11-28', inscAbre: '2027-06-01', inscFecha: '2027-10-14', obs: 'Sessões Kids e Teens & Adultos.' },
-  { id: 'clipe-2027', nome: 'Vídeo Clipe Kids', tipo: 'clipe', data: '2027-12-08', inscAbre: '2027-03-15', inscFecha: '2027-04-15', gravacao: '', obs: 'Data = lançamento online. Gravações no 1º semestre.' },
+  { id: 'clipe-2027', nome: 'Vídeo Clipe Kids', tipo: 'clipe', data: '2027-10-08', inscAbre: '2027-03-15', inscFecha: '2027-04-15', gravacao: '', obs: 'Data = lançamento online. Gravações no 1º semestre.' },
 ];
 const COR_EV = { festival: '#7C3AED', recital: '#0E7490', espetaculo: '#4F46E5', clipe: '#DB2777', outro: '#475569' };
 
