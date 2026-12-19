@@ -880,7 +880,7 @@ async function tarefas() {
 }
 
 /* ---------- Assistente (dúvidas de uso; IA gratuita, sem acesso a dados) ---------- */
-const ASSISTENTE_URL = '';
+const ASSISTENTE_URL = 'https://script.google.com/macros/s/AKfycbwZCwzPvvgywWqOdutNDqUXEGGiD3MUcSVJtWjv1SEABAMjp3J8_edcAiooyZxq5Uki/exec';
 const AS = { msgs: [], enviando: false };
 function montarAssistente() {
   if (!ASSISTENTE_URL || TELA) return;
