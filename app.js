@@ -114,6 +114,7 @@ function montarShell() {
   $('#miniBtn').onclick = () => { const m = !document.body.classList.contains('mini'); document.body.classList.toggle('mini', m); try { localStorage.setItem('neon_menu_mini', m ? '1' : ''); } catch (e) { } miniTx(); };
   try { document.body.classList.toggle('mini', localStorage.getItem('neon_menu_mini') === '1'); } catch (e) { } miniTx();
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharGaveta(); });
+  montarAssistente();
 }
 function side() {
   $('#snav').innerHTML = PAGES.map(([g, it]) => [g, it.filter(i => canPage(i[0]))]).filter(x => x[1].length).map(([g, it]) => `<div class="sgrp">${g}</div>` + it.map(([k, l, breve]) => `<button class="sl ${S.page === k ? 'on' : ''}" data-p="${k}" title="${esc(l)}${breve ? ' (em breve)' : ''}" ${breve ? 'disabled style="opacity:.5;cursor:default"' : ''}>${ico(k)}<span>${l}</span>${breve ? '<span class="bdg" style="background:#3A3F7A">em breve</span>' : ''}</button>`).join('')).join('');
@@ -876,6 +877,58 @@ async function tarefas() {
   M().querySelectorAll('[data-pe]').forEach(b => b.onclick = () => { tf.periodo = b.dataset.pe; render(); });
   $('#fpe').onchange = e => { tf.papel = e.target.value; render(); }; $('#fev').onchange = e => { tf.ev = e.target.value; render(); }; $('#fmi').onchange = e => { tf.minhas = e.target.checked; render(); };
   ligarTarefas();
+}
+
+/* ---------- Assistente (dúvidas de uso; IA gratuita, sem acesso a dados) ---------- */
+const ASSISTENTE_URL = '';
+const AS = { msgs: [], enviando: false };
+function montarAssistente() {
+  if (!ASSISTENTE_URL || TELA) return;
+  const w = document.createElement('div'); w.id = 'asw';
+  w.innerHTML = `<button id="asb" class="as-btn" title="Assistente do Gestão Neon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></button>
+  <div id="asp" class="as-pan"><div class="as-h"><div><b>Assistente Neon</b><div>Dúvidas de uso do sistema</div></div><button class="ibtn" id="asx" title="Fechar">✕</button></div>
+  <div class="as-aviso">Não escreva nomes ou dados de alunos aqui. O assistente só conhece o manual do sistema, não os dados.</div>
+  <div class="as-m" id="asm"></div>
+  <form class="as-f" id="asf"><textarea id="ast" rows="2" maxlength="800" placeholder="Pergunte sobre o sistema…"></textarea><button class="btn pri" id="ase" type="submit">Enviar</button></form></div>`;
+  document.body.appendChild(w);
+  $('#asb').onclick = () => { $('#asp').classList.toggle('open'); if ($('#asp').classList.contains('open')) { desenharAssistente(); $('#ast').focus(); if (can('alunos') && !S.alunos) carregarAlunos().catch(() => { }); } };
+  $('#asx').onclick = () => $('#asp').classList.remove('open');
+  $('#ast').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#asf').requestSubmit(); } };
+  $('#asf').onsubmit = e => { e.preventDefault(); enviarAssistente($('#ast').value); };
+}
+const mdLeve = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[-*] (.+)$/gm, '• $1').replace(/\n/g, '<br>');
+function desenharAssistente() {
+  const sug = ['Como crio um evento?', 'O que é "prazo fora de ordem"?', 'Como recupero algo excluído?', 'Como marco uma tarefa como feita?'];
+  $('#asm').innerHTML = AS.msgs.length ? AS.msgs.map(m => `<div class="as-msg ${m.de}">${m.de === 'ia' ? mdLeve(m.texto) : esc(m.texto)}</div>`).join('') + (AS.enviando ? '<div class="as-msg ia as-dig">Pensando…</div>' : '')
+    : `<div class="as-vazio">Olá, ${esc(S.me.nome.split(' ')[0])}! Posso explicar como usar qualquer parte do sistema.</div>${sug.map(s => `<button class="as-sug">${esc(s)}</button>`).join('')}`;
+  $('#asm').querySelectorAll('.as-sug').forEach(b => b.onclick = () => enviarAssistente(b.textContent));
+  $('#asm').scrollTop = $('#asm').scrollHeight;
+}
+// Bloqueia, ainda no navegador, mensagens com nome de aluno, CPF, telefone ou e-mail.
+function bloqueioPrivacidade(t) {
+  if (/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(t)) return 'um CPF';
+  if (/(\(?\d{2}\)?\s?)?9\s?\d{4}[-\s]?\d{4}\b/.test(t)) return 'um telefone';
+  if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(t)) return 'um e-mail';
+  if (S.alunos && S.alunos.length) {
+    const w = norm(t).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean), pares = new Set(w.slice(1).map((x, i) => w[i] + ' ' + x));
+    const contexto = /\b(aluno|aluna|alunos|alunas|filho|filha|mae|pai|responsavel|crianca)\b/.test(w.join(' '));
+    for (const a of S.alunos) { const n = norm(a.nome).replace(/[^a-z ]/g, ' ').split(/\s+/).filter(x => x.length >= 3);
+      for (let i = 0; i < n.length - 1; i++) if (pares.has(n[i] + ' ' + n[i + 1])) return 'o nome de um aluno';
+      if (contexto && n[0] && n[0].length >= 4 && w.includes(n[0])) return 'o nome de um aluno'; }
+  }
+  return '';
+}
+async function enviarAssistente(txt) {
+  txt = String(txt || '').trim(); if (!txt || AS.enviando) return;
+  const b = bloqueioPrivacidade(txt);
+  if (b) { toast(`Mensagem não enviada: parece ter ${b}. Reescreva sem dados pessoais.`); return; }
+  $('#ast').value = ''; AS.msgs.push({ de: 'eu', texto: txt }); AS.enviando = true; desenharAssistente();
+  try {
+    const token = await S.user.getIdToken();
+    const r = await fetch(ASSISTENTE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, pergunta: txt, historico: AS.msgs.slice(0, -1).slice(-6) }) });
+    const j = await r.json(); AS.msgs.push({ de: 'ia', texto: j.ok ? j.resposta : (j.erro || 'Não consegui responder agora.') });
+  } catch (e) { AS.msgs.push({ de: 'ia', texto: 'Não consegui falar com o assistente agora. Tente de novo em instantes.' }); }
+  AS.enviando = false; desenharAssistente();
 }
 
 function erro(e) { console.error(e); M().innerHTML = `<div class="pn empty">Não foi possível carregar os dados.<br><small>${esc(e.code || e.message)}</small></div>`; }

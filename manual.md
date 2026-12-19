@@ -1,0 +1,113 @@
+# Manual do Gestão Neon
+
+Sistema próprio da Neon Escola de Música (São Bernardo do Campo) para a gestão de eventos e a gestão administrativa. Endereço: neoneventos.github.io/gestao. Funciona no computador; a versão para celular ainda não existe.
+
+## Acesso e login
+- O acesso é só por convite. Quem cadastra pessoas é o Administrador, em Sistema › Configurações › Adicionar usuário (nome, e-mail, função e perfil). Depois o Administrador cria o mesmo e-mail no Firebase (Authentication › Usuários).
+- Primeiro acesso: na tela de login, digite o e-mail e clique em "Esqueci minha senha / primeiro acesso". Chega um e-mail com um link para criar a senha (olhe também no spam).
+- Se aparecer "Seu login ainda não foi liberado", o login existe, mas a pessoa ainda não foi cadastrada em Configurações. Peça ao Administrador.
+- Se aparecer "Seu acesso está desativado", o Administrador desativou o acesso.
+- Para sair, use o botão "Sair" no canto superior direito.
+
+## Perfis e permissões
+- Administrador: acesso total, inclusive usuários, permissões, datas de eventos, modelo de tarefas e Lixeira.
+- Gestor: toca eventos, tarefas e inscrições; vê financeiro, alunos e o registro de ações. Não muda datas de eventos, prazos nem responsáveis das tarefas.
+- Recepção: cuida de inscrições e pagamentos; vê eventos, tarefas e alunos; não vê financeiro.
+- Cada módulo tem três níveis: Nenhum (o módulo some do menu), Ver (só consulta) e Editar.
+- O Administrador pode ajustar o nível de um módulo para uma pessoa específica em Configurações › Permissões por módulo. Ajustes aparecem marcados.
+- As permissões valem no banco de dados, não só na tela.
+
+## Navegação
+- O menu lateral tem três grupos: Gestão de eventos (Eventos, Tarefas, Cronograma, Inscrições, Financeiro), Gestão administrativa (Painel, Alunos e turmas, Retenção 2026) e Sistema (Registro de ações, Configurações). Itens "em breve" ainda não existem.
+- Menu recolhível: no rodapé do menu, "« Recolher menu" deixa só os ícones; "»" abre de novo. Passando o mouse num ícone aparece o nome. A escolha fica salva no navegador.
+- Voltar: clicar com o botão esquerdo e o direito do mouse ao mesmo tempo volta para a tela anterior (como no Emusys). Se houver uma ficha lateral aberta, o primeiro gesto fecha a ficha. O botão voltar do navegador também funciona.
+- Tema claro ou escuro: botão de lua no topo.
+- Quando uma mudança no sistema é publicada, ela pode levar até 10 minutos para aparecer. Recarregue com Cmd+Shift+R (Mac) ou Ctrl+Shift+R (Windows).
+
+## Eventos (Gestão de eventos › Eventos)
+- Visão geral: cartões de cada evento (dias que faltam, local, andamento das tarefas, próxima tarefa), indicadores, Central de alertas e Linha do tempo do ano.
+- Eventos de 2027 cadastrados: Neon Festival (20/06), Recital de Gala (26/09), Vídeo Clipe Kids (lançamento online; gravações no 1º semestre) e Espetáculo Neon (28/11). As datas oficiais são as que estão no sistema.
+- Novo evento (só Administrador): botão "+ Novo evento". Escolha nome, tipo, data, período de inscrição (opcional), local e observações. Tipos: Festival, Recital, Espetáculo, Videoclipe e Outro.
+- Tipo Outro serve para workshop, oficina, show externo e eventos menores: cria uma lista enxuta de tarefas básicas e encolhe os prazos para a antecedência informada (por exemplo, 45 dias de preparação). Sem datas de inscrição, as tarefas de inscrição não são criadas.
+- No Videoclipe, a data do evento é o lançamento, e existe um campo "Gravação". As tarefas de produção ficam sem prazo até a gravação ser marcada.
+- Página do evento: clique no cartão. Abas: Tarefas, Onde paramos e Dados do evento. O botão "‹ Eventos" volta para a lista.
+- Dados do evento: nome, situação (Planejamento, Inscrições abertas, Produção, Realizado, Cancelado), data, local, abertura e fechamento das inscrições, gravação (videoclipe), meta de lucro e observações. Datas e nome só o Administrador muda. Local, situação, meta e observações quem tem Editar em Eventos muda.
+- Mudar uma data recalcula sozinho os prazos das tarefas ligadas a ela. Tarefas com prazo ajustado à mão (marcadas com ✎) não mudam.
+- Onde paramos: registro curto de cada passo do evento (por exemplo, "liguei para o teatro, retornam sexta"), com quem escreveu e quando. Serve para qualquer pessoa continuar o trabalho de onde parou. Registros não podem ser editados nem apagados.
+- Cancelar um evento: mude a situação para Cancelado; ele sai dos alertas.
+
+## Tarefas
+- Cada evento recebe as tarefas do modelo, separadas em 8 fases: 0 Definição, 1 Planejamento, 2 Inscrições, 3 Repertório e formações, 4 Ensaios e produção, 5 Semana do evento, 6 Dia do evento, 7 Pós-evento.
+- O prazo de cada tarefa é contado a partir de uma âncora: a data do evento, a abertura das inscrições, o fechamento das inscrições ou a gravação. Exemplo: "D-120" é 120 dias antes do evento.
+- Tarefas de definição (formato, local, orçamento, preço, tabela da equipe, visita técnica, confirmação do local e reunião de alinhamento) precisam ficar prontas antes de abrir as inscrições. Quando as inscrições abrem cedo, o prazo delas é puxado para antes da abertura.
+- Marcar como feita: clique na caixinha ao lado da tarefa. Clicar de novo reabre.
+- Detalhes da tarefa: clique no nome. Dá para mudar a situação (A fazer, Em andamento, Feita, Não se aplica) e escrever uma anotação. Prazo, papel, responsável, título e fase só o Administrador muda.
+- Tarefa que não serve para aquele evento: marque "Não se aplica".
+- Nova tarefa: na aba Tarefas do evento, botão "+ Tarefa" (quem tem Editar em Tarefas).
+- Responsável: por padrão é a pessoa do papel da tarefa (definida em Modelo e papéis). O Administrador pode colocar um responsável específico numa tarefa.
+- Tela Tarefas (menu): todas as tarefas de todos os eventos, com filtros Atrasadas, Próximos 7 dias, Próximos 30 dias, Todas abertas e Feitas, por papel, por evento e "Só as minhas".
+- Tarefa atrasada aparece com selo vermelho e uma marca vermelha na lateral da linha.
+
+## Modelo e papéis (Eventos › Modelo e papéis)
+- Papéis: Direção executiva, Direção de eventos, Pedagógico, Administrativo e Secretaria. Cada papel tem uma pessoa definida, usada como responsável padrão das tarefas.
+- Modelo de tarefas: título, prazo em dias (negativo = antes da âncora), âncora e papel de cada tarefa do modelo. Mudanças no modelo valem para eventos criados depois; não mudam eventos já criados.
+- Só o Administrador altera papéis e modelo.
+
+## Central de alertas
+Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar certo. Alertas possíveis:
+- Tarefas atrasadas em um evento.
+- Local ainda não definido perto do prazo.
+- Data de gravação do videoclipe não definida.
+- Meta de lucro não registrada perto da abertura das inscrições (é só um aviso; não bloqueia nada).
+- Abertura ou fechamento das inscrições em mês de férias (janeiro ou julho).
+- Inscrições que fecham antes de abrir, ou pouco tempo entre fechar as inscrições e o evento.
+- Tarefas sem responsável, ou papéis sem pessoa definida.
+- Prazos fora de ordem: tarefas de definição caindo depois da abertura das inscrições. O Administrador corrige com um clique no alerta.
+- Reta final junto com outro evento: ensaios e produção de dois eventos ao mesmo tempo.
+- Inscrições abertas durante a reta final de outro evento: a Secretaria cuida das duas frentes ao mesmo tempo.
+- Semana carregada: muitas tarefas do mesmo papel na mesma semana, em eventos diferentes.
+
+## Linha do tempo
+- Cada linha é um evento, em ordem de data. O tempo corre da esquerda para a direita.
+- Barra clara: período de trabalho, da primeira tarefa até o evento. Barra média: inscrições. Barra escura: reta final (cerca de 4 semanas de ensaios e produção). Losango: dia do evento (no videoclipe, o lançamento). Linha vermelha tracejada: hoje.
+- Barras escuras de eventos diferentes que se encostam indicam choque de equipe.
+
+## Lixeira (Eventos › Lixeira, só Administrador)
+- Excluir evento: aba Dados do evento › "Excluir evento". Excluir tarefa: abrir a tarefa › "Excluir".
+- Nada é apagado de verdade: o item vai para a Lixeira, com quem excluiu e quando, e volta com "Restaurar". Um evento restaurado volta com as tarefas dele.
+- Edições comuns (mudar data, local, situação) não têm botão de desfazer; o Registro de ações mostra o valor antigo e o novo para refazer à mão.
+
+## Financeiro (Gestão de eventos › Financeiro)
+- Mostra o painel financeiro dos eventos, alimentado pela planilha "Controle Financeiro Eventos 2026" no OneDrive. Atualiza sozinho a cada 10 minutos. Pontos de atenção da planilha aparecem no próprio painel.
+- "Abrir em tela cheia" abre o painel numa aba nova.
+- Só aparece para quem tem Ver ou Editar em Financeiro.
+
+## Painel (Gestão administrativa › Painel)
+- Primeira tela depois do login. Mostra alunos ativos, matrículas, Neon × Domicílio, alunos que pedem atenção, cadastros a revisar e aniversariantes do mês.
+
+## Alunos e turmas
+- Dados vêm do Emusys, só leitura. A sincronização roda de hora em hora. Para mudar dados de um aluno, use o Emusys.
+- Abas: Visão geral, Alunos (lista com busca e filtros), Agenda e salas (ocupação das salas e carga dos professores), Atenção (frequência baixa, faltas seguidas, não vai renovar, trancados), Aniversariantes e Revisar cadastro (data de nascimento vazia ou improvável).
+- Clicar num aluno abre a ficha lateral com cursos, horários, professor, sala e presença nas últimas aulas.
+
+## Retenção 2026
+- Dashboard da planilha "Lista de Alunos - Retenção 2026" da Secretaria (OneDrive), lida a cada 10 minutos. Não altera a planilha.
+- Escolha o período (2º semestre, 1º semestre ou Ano todo) na caixa à direita do cabeçalho.
+- Mostra situação dos contatos, satisfação (notas de 0 a 10 e índice), por professor, comparação entre semestres, cruzamento com o Emusys e listas de ação.
+- Permanência: porcentagem da lista que não saiu. Verde a partir de 95%, amarelo de 90% a 94%, vermelho abaixo de 90%.
+- Mensalidades só aparecem para quem tem Financeiro.
+- Pontos de atenção na planilha: no fim da página, com nível (Erro, Atenção, Padronização), aba, linha, coluna e como corrigir. Corrigido na planilha, o ponto some em até 10 minutos.
+- Para a planilha continuar sendo lida, não mude os títulos das colunas.
+- "Abrir em tela cheia" abre o dashboard numa aba nova, sem o menu.
+
+## Registro de ações (Sistema)
+- Mostra quem fez o quê, quando, como era e como ficou. Gravado com o horário do servidor; ninguém edita nem apaga. Tem filtros por pessoa e módulo.
+
+## Configurações (Sistema)
+- Usuários: adicionar, mudar perfil, ativar ou desativar acesso. Sempre precisa sobrar ao menos uma pessoa ativa com Configurações = Editar.
+- Permissões por módulo: matriz de pessoas × módulos.
+
+## Assistente
+- O assistente responde dúvidas de uso do sistema com base neste manual. Ele não tem acesso a nenhum dado (alunos, tarefas, valores).
+- Não escreva nomes ou dados de alunos no chat. Mensagens com nomes de alunos, CPF, telefone ou e-mail são bloqueadas antes de sair do computador.
+- Para dúvidas que o manual não cobre, fale com o Jefferson (Direção de eventos), responsável pelo sistema.
