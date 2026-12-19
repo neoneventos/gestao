@@ -103,12 +103,12 @@ const PAGEMOD = { retencao: 'alunos' };
 const canPage = p => can(PAGEMOD[p] || p);
 function montarShell() {
   document.body.innerHTML = `<div class="app"><aside class="side"><div class="brand"><img class="sym" src="favicon.png" alt="Neon"><div class="wm"><img src="logo-neon.png" alt="Neon"><div class="sys">Gestão Neon</div></div></div><div class="snav" id="snav"></div><div class="sfoot"><button class="mini-btn" id="miniBtn"></button><span class="ver">Versão 1 · dados reais</span></div></aside>
-  <div><div class="top"><div class="crumb" id="crumb"></div><div style="margin-left:auto"></div>
+  <div><div class="top"><div class="crumb" id="crumb"></div><div style="margin-left:auto"></div><span class="vivo" id="vivo" title="Atualiza sozinho"><i></i>ao vivo</span>
   <button class="ibtn" id="theme" title="Tema claro ou escuro"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   <div class="user"><span class="av" style="background:#4F46E5">${esc((S.me.nome || '?')[0])}</span><div><b>${esc(S.me.nome)}</b><div style="font-size:11px;color:var(--mute)">${esc(S.me.funcao || '')}${S.me.funcao ? ' · ' : ''}${esc(PROF[S.me.perfil].n)}</div></div><button class="btn sm" id="sair" style="margin-left:6px">Sair</button></div></div>
   <div class="content" id="main"></div></div></div><div class="scrim" id="scrim"></div><div class="drawer" id="drawer"></div><div class="toast" id="toast"></div>`;
   $('#theme').onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('neon-gestao-tema', d ? 'dark' : 'light'); } catch (e) { } };
-  $('#sair').onclick = () => F.signOut(auth);
+  $('#sair').onclick = () => { (S._ouvEv || []).concat([S._ouvAudit]).forEach(u => { try { if (u) u(); } catch (e) { } }); S._ouvEv = null; S._ouvAudit = null; F.signOut(auth); };
   $('#scrim').onclick = fecharGaveta;
   const miniTx = () => { const m = document.body.classList.contains('mini'); $('#miniBtn').innerHTML = m ? '»' : '« Recolher menu'; $('#miniBtn').title = m ? 'Expandir menu' : 'Recolher menu'; };
   $('#miniBtn').onclick = () => { const m = !document.body.classList.contains('mini'); document.body.classList.toggle('mini', m); try { localStorage.setItem('neon_menu_mini', m ? '1' : ''); } catch (e) { } miniTx(); };
@@ -124,7 +124,7 @@ function side() {
 }
 const M = () => $('#main');
 const header = (t, sub, act) => `<div class="ph"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="act">${act || ''}</div></div>`;
-const carregando = () => { M().innerHTML = '<div class="empty" style="padding:60px">Carregando…</div>'; };
+const carregando = () => { if (S._auto) return; M().innerHTML = '<div class="empty" style="padding:60px">Carregando…</div>'; };
 function render() {
   const chave = S.page + '|' + (['alunos', 'eventos'].includes(S.page) ? S.sub : '') + '|' + (S.page === 'eventos' ? (S.evId || '') + (S.evId ? S.evSub || '' : '') : '');
   if (TELA !== 'retencao') { if (S._pop) S._pop = false; else if (!S._chave) history.replaceState({ page: S.page, sub: S.sub, evId: S.evId || null, evSub: S.evSub || null, d: 0 }, ''); else if (S._chave !== chave) { S._d = (S._d || 0) + 1; history.pushState({ page: S.page, sub: S.sub, evId: S.evId || null, evSub: S.evSub || null, d: S._d }, ''); } }
@@ -167,8 +167,9 @@ async function carregarUsuarios(forcar) {
 }
 async function carregarAudit(forcar) {
   if (S.audit && !forcar) return;
+  if (S._ouvAudit) { if (S._rawAudit) S.audit = S._rawAudit; return; }
   const q = F.query(F.collection(db, 'auditoria'), F.orderBy('em', 'desc'), F.limit(600));
-  S.audit = (await F.getDocs(q)).docs.map(d => Object.assign({ id: d.id }, d.data()));
+  await new Promise((ok, falha) => { let primeiro = true; S._ouvAudit = F.onSnapshot(q, snap => { S._rawAudit = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); S.audit = S._rawAudit; if (primeiro) { primeiro = false; ok(); } else if (S.page === 'auditoria') aoVivo(); }, e => { S._ouvAudit = null; if (primeiro) falha(e); }); });
 }
 
 /* ---------- regras dos alunos ---------- */
@@ -282,7 +283,7 @@ function gavetaAluno(id) {
   <div class="proto" style="margin-top:18px">Somente leitura: para alterar dados do aluno, use o Emusys.</div></div><div class="df"><button class="btn" id="dc">Fechar</button></div>`;
   DR.classList.add('open'); $('#scrim').classList.add('open'); $('#dx').onclick = fecharGaveta; $('#dc').onclick = fecharGaveta;
 }
-function fecharGaveta() { const d = $('#drawer'), s = $('#scrim'); if (d) d.classList.remove('open'); if (s) s.classList.remove('open'); }
+function fecharGaveta() { const d = $('#drawer'), s = $('#scrim'); if (d) d.classList.remove('open'); if (s) s.classList.remove('open'); if (S._pend) setTimeout(aoVivo, 50); }
 
 /* ---------- Retenção 2026 (planilha da Secretaria) ---------- */
 const CAT = { feito: ['Contato feito', '#0E8A5F'], aguardando: ['Aguardando retorno', '#F59E0B'], risco: ['Risco de saída', '#EA580C'], saiu: ['Saíram', '#C0262D'], sem_contato: ['Sem contato registrado', '#94A3B8'], nao_precisa: ['Não precisa / recém-chegado', '#CBD5E1'] };
@@ -541,14 +542,22 @@ const atrasada = t => aberta(t) && t.data && t.data < hojeIso();
 /* ---------- carga ---------- */
 async function carregarEventos(forcar) {
   if (S.eventos && !forcar) return;
-  const [se, st, sc] = await Promise.all([F.getDocs(F.collection(db, 'eventos')), can('tarefas') ? F.getDocs(F.collection(db, 'tarefas')) : { docs: [] }, Promise.all(['modelo', 'papeis'].map(k => F.getDoc(F.doc(db, 'config', k))))]);
-  const todosE = se.docs.map(d => Object.assign({ id: d.id }, d.data())), todasT = st.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  if (!S._ouvEv) {
+    // Escuta o banco: depois da primeira leitura, só o que muda é enviado (e conta na cota gratuita).
+    const ouvir = (col, chave) => new Promise((ok, falha) => { let primeiro = true; const u = F.onSnapshot(F.collection(db, col), snap => { S[chave] = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); if (primeiro) { primeiro = false; ok(u); } else { montarEventos(); if (['eventos', 'tarefas', 'painel'].includes(S.page)) aoVivo(); } }, e => { if (primeiro) falha(e); }); });
+    const [u1, u2] = await Promise.all([ouvir('eventos', '_rawE'), can('tarefas') ? ouvir('tarefas', '_rawT') : Promise.resolve(null)]);
+    if (!can('tarefas')) S._rawT = [];
+    S._ouvEv = [u1, u2];
+  }
+  if (forcar || !S.modelo) { const sc = await Promise.all(['modelo', 'papeis'].map(k => F.getDoc(F.doc(db, 'config', k)))); S.modelo = sc[0].exists() ? sc[0].data().tarefas : MODELO_PADRAO; S.papeis = sc[1].exists() ? sc[1].data().papeis : {}; }
+  montarEventos();
+}
+function montarEventos() {
+  const todosE = S._rawE || [], todasT = S._rawT || [];
   S.eventos = todosE.filter(e => !e.excluido).sort((a, b) => (a.data || '').localeCompare(b.data || ''));
   const vivos = new Set(S.eventos.map(e => e.id));
   S.tarefas = todasT.filter(t => !t.excluido && vivos.has(t.eventoId));
   S.lixeira = { eventos: todosE.filter(e => e.excluido), tarefas: todasT.filter(t => t.excluido && vivos.has(t.eventoId)), todas: todasT };
-  S.modelo = sc[0].exists() ? sc[0].data().tarefas : MODELO_PADRAO;
-  S.papeis = sc[1].exists() ? sc[1].data().papeis : {};
 }
 const tarefasDe = id => S.tarefas.filter(t => t.eventoId === id).sort((a, b) => a.f - b.f || (a.data || '9').localeCompare(b.data || '9') || (a.ordem || 0) - (b.ordem || 0));
 const evDe = id => S.eventos.find(e => e.id === id);
@@ -802,6 +811,35 @@ function ligarModelo(adm) {
     if (!n) { toast('Nada mudou'); return; } const b = F.writeBatch(db); b.set(F.doc(db, 'config', 'modelo'), assina({ tarefas: M0 })); auditDoc(b, 'config', 'Alterou modelo de tarefas', 'Eventos', '', n + ' ajustes');
     try { await b.commit(); S.modelo = M0; S.audit = null; toast('Modelo salvo'); render(); } catch (x) { toast('Não foi possível salvar: ' + x.message); } };
 }
+
+/* ---------- telas sempre atualizadas (sem recarregar a página) ---------- */
+function ocupado() { const a = document.activeElement, d = $('#drawer');
+  return (d && d.classList.contains('open')) || (a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) && !a.closest('#asw')) || document.visibilityState !== 'visible'; }
+function aoVivo() {
+  if (TELA === 'retencao' && S.page !== 'retencao') return;
+  if (ocupado()) { S._pend = true; return; }
+  S._pend = false; const y = window.scrollY; S._auto = true;
+  try { const r = render(); Promise.resolve(r).finally(() => { S._auto = false; requestAnimationFrame(() => window.scrollTo(0, y)); }); } catch (e) { S._auto = false; }
+  S._vivoEm = new Date(); marcaVivo();
+}
+function marcaVivo() { const el = $('#vivo'); if (!el) return; el.title = 'Atualiza sozinho. Última atualização: ' + (S._vivoEm ? pad(S._vivoEm.getHours()) + ':' + pad(S._vivoEm.getMinutes()) : 'agora'); }
+let _ciclo = 0;
+async function verificarNovidades() {
+  if (!S.me || document.visibilityState !== 'visible') return;
+  _ciclo++;
+  try {
+    // Emusys (1 leitura a cada 5 min): se sincronizou de novo, recarrega os alunos
+    if (_ciclo % 5 === 0 && S.meta && (can('alunos'))) { const m = await F.getDoc(F.doc(db, 'emusys_meta', 'sync')); const em = m.exists() ? toD(m.data().em) : null;
+      if (em && (!toD(S.meta.em) || em.getTime() !== toD(S.meta.em).getTime())) { await carregarAlunos(true); if (['painel', 'alunos'].includes(S.page)) aoVivo(); } }
+    // Retenção (1 leitura a cada 3 min, só com a tela aberta): se a planilha mudou, recarrega
+    if (_ciclo % 3 === 0 && S.page === 'retencao' && S.ret) { const st = await F.getDoc(F.doc(db, 'retencao', 'status')); const s0 = st.exists() ? st.data() : null;
+      if (s0 && (s0.mudou || _ciclo % 30 === 0)) { await carregarRetencao(true); aoVivo(); } else if (s0) { S.retStatus = s0; aoVivo(); } }
+  } catch (e) { console.warn('atualização automática', e); }
+  if (S._pend) aoVivo();
+}
+setInterval(verificarNovidades, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S._pend) aoVivo(); });
+document.addEventListener('focusout', () => setTimeout(() => { if (S._pend) aoVivo(); }, 300));
 
 /* ---------- novo evento, exclusão e lixeira (Administrador) ---------- */
 function gavetaNovoEvento() {

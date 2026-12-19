@@ -24,11 +24,13 @@ Sistema próprio da Neon Escola de Música (São Bernardo do Campo) para a gest�
 - Voltar: clicar com o botão esquerdo e o direito do mouse ao mesmo tempo volta para a tela anterior (como no Emusys). Se houver uma ficha lateral aberta, o primeiro gesto fecha a ficha. O botão voltar do navegador também funciona.
 - Tema claro ou escuro: botão de lua no topo.
 - Quanto tempo cada coisa leva para aparecer:
-  - O que você salva no sistema (tarefa feita, local, anotação, novo evento) aparece na hora. Se outra pessoa estiver com a tela aberta, ela vê ao recarregar a página.
-  - Dados do Emusys: até 1 hora (sincronização de hora em hora).
-  - Planilhas do OneDrive (Retenção 2026 e Financeiro): até 10 minutos depois de salvar a planilha.
+  - As telas se atualizam sozinhas, sem recarregar a página. O indicador verde "ao vivo", no topo, mostra que isso está ligado.
+  - O que alguém salva em Eventos e Tarefas (tarefa feita, local, anotação, novo evento) aparece na hora para todos que estão com a tela aberta. O Registro de ações também.
+  - Se você estiver com uma ficha aberta ou digitando, a tela espera você terminar para se atualizar, para não perder o que está escrevendo.
+  - Dados do Emusys: até 1 hora (sincronização de hora em hora); a tela confere a cada 5 minutos se chegou dado novo.
+  - Planilhas do OneDrive (Retenção 2026 e Financeiro): até 10 minutos depois de salvar a planilha; a tela da Retenção confere a cada 3 minutos.
   - Novas versões do próprio sistema (telas e funções novas): até 10 minutos depois de publicadas. Recarregue com Cmd+Shift+R (Mac) ou Ctrl+Shift+R (Windows).
-- Se algo que você salvou não aparece: recarregue a página. Se aparecer uma mensagem "Não foi possível salvar", a alteração não foi gravada; normalmente é falta de permissão para aquela ação.
+- Se algo que você salvou não aparece: confira se apareceu a mensagem "Salvo" e, em último caso, recarregue a página. Se aparecer uma mensagem "Não foi possível salvar", a alteração não foi gravada; normalmente é falta de permissão para aquela ação.
 
 ## Eventos (menu: Gestão de eventos › Eventos)
 - A tela Eventos tem as abas "Visão geral", "Modelo e papéis" e, para o Administrador, "Lixeira".
