@@ -129,3 +129,8 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 - O assistente responde dúvidas de uso do sistema com base neste manual. Ele não tem acesso a nenhum dado (alunos, tarefas, valores).
 - Não escreva nomes ou dados de alunos no chat. Mensagens com nomes de alunos, CPF, telefone ou e-mail são bloqueadas antes de sair do computador.
 - Para dúvidas que o manual não cobre, fale com o Jefferson (Direção de eventos), responsável pelo sistema.
+
+## Aparência (claro, escuro e Neon)
+- O botão com a lua, no topo à direita, alterna entre três modos: claro → escuro → Neon → claro.
+- O Modo Neon é só visual, inspirado na marca: fundo azul-noite, cartões com borda de luz e números finos. Não muda dados nem permissões.
+- A escolha fica guardada no computador de cada pessoa; o padrão é o claro. O Painel financeiro mantém o visual próprio.

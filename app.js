@@ -15,7 +15,10 @@ const toD = x => x && x.toDate ? x.toDate() : (x ? new Date(x) : null);
 const dataHora = x => { const d = toD(x); return d ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '—'; };
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600); }
-try { if (localStorage.getItem('neon-gestao-tema') === 'dark') document.documentElement.classList.add('dark'); } catch (e) { }
+// Temas: claro, escuro e Neon (o Neon usa a base do escuro e acrescenta luz)
+const TEMAS = ['light', 'dark', 'neon'];
+function aplicarTema(t) { const r = document.documentElement; r.classList.toggle('dark', t !== 'light'); r.classList.toggle('neon', t === 'neon'); }
+try { aplicarTema(localStorage.getItem('neon-gestao-tema') || 'light'); } catch (e) { }
 
 /* ---------- permissões ---------- */
 const MODS = [['painel', 'Painel', 1], ['eventos', 'Eventos e escala', 0], ['tarefas', 'Tarefas', 0], ['cronograma', 'Cronograma', 1], ['pendencias', 'Pendências', 1], ['inscricoes', 'Inscrições e bandas', 0], ['financeiro', 'Financeiro', 0], ['alunos', 'Alunos e turmas', 1], ['auditoria', 'Registro de ações', 1], ['config', 'Configurações e permissões', 0]];
@@ -109,7 +112,12 @@ function montarShell() {
   <button class="ibtn" id="theme" title="Tema claro ou escuro"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   <div class="user"><span class="av" style="background:#4F46E5">${esc((S.me.nome || '?')[0])}</span><div><b>${esc(S.me.nome)}</b><div style="font-size:11px;color:var(--mute)">${esc(S.me.funcao || '')}${S.me.funcao ? ' · ' : ''}${esc(PROF[S.me.perfil].n)}</div></div><button class="btn sm" id="sair" style="margin-left:6px">Sair</button></div></div>
   <div class="content" id="main"></div></div></div><div class="scrim" id="scrim"></div><div class="drawer" id="drawer"></div><div class="toast" id="toast"></div>`;
-  $('#theme').onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('neon-gestao-tema', d ? 'dark' : 'light'); } catch (e) { } };
+  const ICT = { light: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>', dark: '<path d="M12 2l1.8 5.6L19.5 9l-5.7 1.6L12 16l-1.8-5.4L4.5 9l5.7-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>', neon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' };
+  const PROX = { light: 'escuro', dark: 'Neon', neon: 'claro' };
+  const temaAtual = () => document.documentElement.classList.contains('neon') ? 'neon' : document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+  const iconeTema = () => { const t = temaAtual(); $('#theme').innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ICT[t]}</svg>`; $('#theme').title = 'Mudar para o modo ' + PROX[t]; };
+  $('#theme').onclick = () => { const t = TEMAS[(TEMAS.indexOf(temaAtual()) + 1) % 3]; aplicarTema(t); try { localStorage.setItem('neon-gestao-tema', t); } catch (e) { } iconeTema(); };
+  iconeTema();
   $('#sair').onclick = () => { (S._ouvEv || []).concat([S._ouvAudit]).forEach(u => { try { if (u) u(); } catch (e) { } }); S._ouvEv = null; S._ouvAudit = null; F.signOut(auth); };
   $('#scrim').onclick = fecharGaveta;
   const miniTx = () => { const m = document.body.classList.contains('mini'); $('#miniBtn').innerHTML = m ? '»' : '« Recolher menu'; $('#miniBtn').title = m ? 'Expandir menu' : 'Recolher menu'; };

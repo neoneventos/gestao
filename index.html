@@ -254,6 +254,94 @@ html.dark .kpi .n:not(.ok):not(.bad):not(.warn){color:color-mix(in srgb,var(--c)
 @media(min-width:2300px){.content{max-width:2200px}}
 @media(max-width:1280px){.content{padding:18px 18px 90px}.rhero{flex-wrap:wrap}.rh-sel{margin-left:auto}}
 @media(max-width:900px){.c11,.c21{grid-template-columns:1fr}.ph .act{margin-left:0}}
+
+/* ===================== MODO NEON =====================
+   Inspirado em festa de luxo: palco escuro, painéis de vidro, faixas de LED com brilho suave.
+   Só visual (CSS). Usa a base do modo escuro e acrescenta luz. */
+html.neon{--bg:#05041A;--panel:#0E0C2A;--ink:#F1EEFF;--soft:#B4AEDB;--mute:#857FB0;--line:rgba(150,128,255,.16);--line2:rgba(150,128,255,.10);
+  --side:#04031A;--side2:rgba(124,92,255,.14);--chip:rgba(124,92,255,.16);--hover:rgba(124,92,255,.10);--brand:#8B6CFF;--brand2:#22D3EE;
+  --ok:#34F5B0;--warn:#FFC24B;--bad:#FF5C8A;--info:#5CC8FF;--okbg:rgba(52,245,176,.12);--warnbg:rgba(255,194,75,.12);--badbg:rgba(255,92,138,.13);--infobg:rgba(92,200,255,.12);
+  --led1:#FF2BD6;--led2:#8B6CFF;--led3:#22D3EE;--shadow:0 10px 30px rgba(0,0,0,.35)}
+html.neon body{background:
+  radial-gradient(900px 520px at 8% -6%,rgba(255,43,214,.16),transparent 60%),
+  radial-gradient(900px 560px at 100% 0%,rgba(34,211,238,.13),transparent 60%),
+  radial-gradient(1100px 700px at 55% 115%,rgba(139,108,255,.16),transparent 60%),
+  radial-gradient(rgba(180,160,255,.07) 1px,transparent 1.2px) 0 0/22px 22px,
+  #05041A;background-attachment:fixed}
+/* menu lateral: preto profundo com um fio de LED na borda */
+html.neon aside.side{background:linear-gradient(180deg,#07052A,#03021A 70%);box-shadow:inset -1px 0 0 rgba(139,108,255,.22)}
+html.neon aside.side::after{content:"";position:absolute;top:0;right:0;width:1px;height:100%;background:linear-gradient(180deg,var(--led1),var(--led2) 45%,var(--led3));opacity:.55;box-shadow:0 0 10px var(--led2)}
+html.neon .sl.on{background:linear-gradient(90deg,rgba(139,108,255,.28),rgba(139,108,255,.06));color:#fff;box-shadow:inset 3px 0 0 var(--led3),0 0 18px rgba(139,108,255,.18)}
+html.neon .sl.on svg{filter:drop-shadow(0 0 6px var(--led3))}
+html.neon .sgrp{color:#7E76C8}
+/* barra do topo de vidro */
+html.neon .top{background:rgba(8,6,32,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid transparent;border-image:linear-gradient(90deg,transparent,rgba(139,108,255,.45),rgba(34,211,238,.45),transparent) 1}
+/* quadros de vidro escuro */
+html.neon .pn{background:linear-gradient(180deg,rgba(30,24,86,.55),rgba(12,10,40,.72));border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 34px rgba(0,0,0,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html.neon .pn.tp::before{height:2px;background:var(--tc);box-shadow:0 0 10px var(--tc),0 0 2px var(--tc)}
+/* cartões: faixa de LED acesa e número com brilho */
+html.neon .kpi{--cn:color-mix(in srgb,var(--c) 55%,#fff);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,rgba(14,12,42,.7)),rgba(12,10,40,.72) 85%)}
+html.neon .kpi::before{height:2px;background:var(--cn);box-shadow:0 0 14px var(--cn),0 0 3px var(--cn)}
+html.neon .kpi .n{text-shadow:0 0 22px color-mix(in srgb,currentColor 55%,transparent)}
+html.neon .kpi .n:not(.ok):not(.bad):not(.warn){color:var(--cn)}
+html.neon .evc{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 24%,rgba(14,12,42,.7)),rgba(12,10,40,.72) 75%)}
+html.neon .evc::before{height:2px;background:color-mix(in srgb,var(--c) 60%,#fff);box-shadow:0 0 14px var(--c)}
+/* faixa do topo (hero): palco com fio de LED que corre devagar */
+html.neon .rhero{background:radial-gradient(600px 220px at 85% 0%,rgba(34,211,238,.18),transparent 70%),radial-gradient(520px 260px at 20% 120%,rgba(255,43,214,.20),transparent 70%),linear-gradient(135deg,#0B0838,#07052A);border:1px solid rgba(139,108,255,.28);box-shadow:0 0 0 1px rgba(255,255,255,.03) inset,0 18px 50px rgba(20,8,80,.45)}
+html.neon .rhero::after{height:3px;background:linear-gradient(90deg,var(--led1),var(--led2),var(--led3),var(--led2),var(--led1));background-size:200% 100%;box-shadow:0 0 16px rgba(139,108,255,.8);animation:neonCorre 8s linear infinite}
+@keyframes neonCorre{to{background-position:200% 0}}
+@media (prefers-reduced-motion:reduce){html.neon .rhero::after{animation:none}}
+/* botões, abas e campos */
+html.neon .btn,html.neon .ibtn{background:rgba(255,255,255,.04);border-color:rgba(150,128,255,.25)}
+html.neon .btn:hover,html.neon .ibtn:hover{border-color:rgba(34,211,238,.55);box-shadow:0 0 14px rgba(34,211,238,.18)}
+html.neon .btn.pri{background:linear-gradient(135deg,#FF2BD6,#8B6CFF 55%,#22D3EE);border:0;color:#fff;box-shadow:0 0 18px rgba(139,108,255,.45)}
+html.neon .tabs button.on{color:#fff;border-bottom-color:var(--led3);text-shadow:0 0 12px rgba(34,211,238,.6)}
+html.neon .fin,html.neon select,html.neon input,html.neon textarea{background:rgba(255,255,255,.04);border-color:rgba(150,128,255,.25)}
+html.neon .drawer,html.neon .as-pan{background:linear-gradient(180deg,#120E3A,#08062A);border-color:rgba(139,108,255,.3)}
+/* listas */
+html.neon table.tb th{background:rgba(139,108,255,.08);color:#9C95D6}
+html.neon table.tb tr:nth-child(odd):not(:first-child) td{background:rgba(255,255,255,.025)}
+html.neon table.tb tr:not(:first-child):hover td{background:rgba(34,211,238,.10)}
+html.neon table.tb tr:not(:first-child):hover td:first-child{box-shadow:inset 3px 0 0 var(--led3),inset 8px 0 14px -8px var(--led3)}
+html.neon .vivo i,html.neon .vivo .d{box-shadow:0 0 8px var(--ok)}
+html.neon ::-webkit-scrollbar{width:10px;height:10px}html.neon ::-webkit-scrollbar-thumb{background:rgba(139,108,255,.35);border-radius:8px}html.neon ::-webkit-scrollbar-track{background:transparent}
+html.neon .as-btn{box-shadow:0 0 24px rgba(139,108,255,.6)}
+html.neon .rh-sel select{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(150,128,255,.35)}html.neon option{background:#0E0C2A;color:#F1EEFF}
+html.neon a{color:#7DD3FC}html.neon a.rh-pt{color:#FBBF24}html.neon .btn a,html.neon a.btn{color:inherit}
+
+/* Neon · ajustes inspirados na referência: tubo de luz na borda, luz por dentro, fundo azul-violeta, números finos */
+html.neon{--bg:#090A2C;--panel:#12124A}
+html.neon body{background:
+  radial-gradient(1100px 620px at 0% 0%,rgba(43,75,255,.26),transparent 62%),
+  radial-gradient(1000px 640px at 100% 100%,rgba(155,77,255,.24),transparent 62%),
+  radial-gradient(700px 420px at 70% 10%,rgba(34,211,238,.08),transparent 60%),
+  radial-gradient(rgba(190,180,255,.05) 1px,transparent 1.2px) 0 0/24px 24px,
+  linear-gradient(160deg,#0B0F3A 0%,#090A2C 45%,#130C3C 100%);background-attachment:fixed}
+html.neon aside.side{background:linear-gradient(180deg,#0A0B33,#060624 70%)}
+html.neon .pn{background:
+  radial-gradient(120% 90% at 0% 0%,rgba(70,95,255,.16),transparent 60%),
+  radial-gradient(90% 80% at 100% 100%,rgba(165,85,255,.14),transparent 60%),
+  linear-gradient(180deg,rgba(28,32,104,.60),rgba(16,15,60,.78));border-color:rgba(140,150,255,.20)}
+/* borda de cima como tubo de luz: miolo quase branco, cor em volta e luz escorrendo para dentro */
+html.neon .kpi,html.neon .evc{--cn:color-mix(in srgb,var(--c) 60%,#fff)}
+html.neon .pn.tp{--tn:color-mix(in srgb,var(--tc) 60%,#fff)}
+html.neon .kpi::before,html.neon .evc::before{height:2px;background:linear-gradient(90deg,transparent,var(--cn) 12%,#fff 50%,var(--cn) 88%,transparent);box-shadow:0 0 6px var(--c),0 0 18px var(--c);z-index:1}
+html.neon .pn.tp::before{height:2px;background:linear-gradient(90deg,transparent,var(--tn) 12%,#fff 50%,var(--tn) 88%,transparent);box-shadow:0 0 6px var(--tc),0 0 16px var(--tc)}
+html.neon .kpi::after,html.neon .evc::after,html.neon .pn.tp::after{content:"";position:absolute;left:0;right:0;top:0;height:70px;pointer-events:none;border-radius:12px 12px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--c,var(--tc)) 22%,transparent),transparent)}
+html.neon .pn.tp::after{background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 14%,transparent),transparent);height:46px}
+/* luz por dentro dos cartões: canto aceso na cor do cartão */
+html.neon .kpi{background:
+  radial-gradient(110% 120% at 100% 100%,color-mix(in srgb,var(--c) 30%,transparent),transparent 62%),
+  radial-gradient(90% 90% at 0% 0%,rgba(70,95,255,.14),transparent 60%),
+  linear-gradient(180deg,rgba(26,30,100,.62),rgba(14,13,54,.80))}
+html.neon .evc{background:
+  radial-gradient(110% 110% at 100% 100%,color-mix(in srgb,var(--c) 28%,transparent),transparent 62%),
+  linear-gradient(180deg,rgba(26,30,100,.62),rgba(14,13,54,.80))}
+/* números grandes e finos, com halo leve; rótulos em maiúsculas espaçadas */
+html.neon .kpi .n{font-weight:300;font-size:31px;letter-spacing:-.01em;text-shadow:0 0 18px color-mix(in srgb,currentColor 45%,transparent)}
+html.neon .kpi .n:not(.ok):not(.bad):not(.warn){color:color-mix(in srgb,var(--c) 30%,#fff)}
+html.neon .kpi .l{text-transform:uppercase;letter-spacing:.12em;font-size:10.5px;font-weight:600;color:color-mix(in srgb,var(--c) 40%,#C9C6F5)}
+html.neon .kpi>*{position:relative;z-index:1}
 </style>
 </head>
 <body>
