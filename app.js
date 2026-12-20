@@ -142,7 +142,7 @@ function render() {
 const PAINEL_FIN = 'financeiro/'; // painel financeiro dentro do sistema: lê do Firebase, só com login e permissão de Financeiro
 function financeiro() {
   M().innerHTML = header('Financeiro dos eventos', 'Painel da planilha "Controle Financeiro Eventos 2026" · atualiza sozinho a cada 10 minutos · só para quem tem Financeiro', `<a class="btn" style="text-decoration:none;color:inherit" href="${PAINEL_FIN}" target="_blank" rel="noopener">Abrir em tela cheia ↗</a>`) +
-    `<div class="pn" style="padding:0;overflow:hidden"><iframe id="finFrame" src="${PAINEL_FIN}" title="Painel financeiro dos eventos" scrolling="no" style="display:block;width:100%;height:900px;border:0"></iframe></div>`;
+    `<iframe id="finFrame" src="${PAINEL_FIN}" title="Painel financeiro dos eventos" scrolling="no" style="display:block;width:100%;height:900px;border:0;background:transparent"></iframe>`;
   // mesmo endereço do sistema: a moldura cresce do tamanho do painel, sem barra de rolagem dentro
   const fr = $('#finFrame'); fr.addEventListener('load', () => { try { const d = fr.contentDocument, ajusta = () => { if (document.body.contains(fr)) fr.style.height = Math.max(600, Math.ceil(d.body.getBoundingClientRect().height)) + 'px'; }; ajusta(); new ResizeObserver(ajusta).observe(d.body); } catch (e) { fr.removeAttribute('scrolling'); fr.style.height = 'calc(100vh - 190px)'; } });
 }

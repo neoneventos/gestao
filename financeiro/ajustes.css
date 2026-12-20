@@ -7,3 +7,10 @@
 @media (max-width:520px){.nx-ev td:first-child{max-width:140px}.nx-ev .nx-res i{max-width:26px}}
 /* Números dos KPIs: fonte da marca (Nunito), algarismos alinhados e de largura igual */
 .nx-kpi .v{font-family:'Nunito Neon',system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:600;font-size:23px;letter-spacing:-.01em;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1}
+/* Gestão Neon: mesmo fundo do sistema, usa a largura toda e, dentro do sistema, sem margem própria */
+:root{--color-bg:#F3F4F8}
+@media (prefers-color-scheme: dark){:root{--color-bg:#0B0D1C}}
+#dash-root{max-width:none;padding:28px}
+html.embutido #dash-root{padding:0}
+html.embutido body{background:transparent}
+@media (max-width:520px){#dash-root{padding:12px}}
