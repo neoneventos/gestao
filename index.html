@@ -26,7 +26,7 @@ html.dark{--bg:#0B0D1C;--panel:#14172E;--ink:#E9EAF5;--soft:#A6AAC6;--mute:#7D82
 body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 svg{display:block}
-.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
 aside.side{background:var(--side);color:var(--sideink);position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
 .brand{display:flex;align-items:center;gap:10px;padding:16px 18px 14px;border-bottom:1px solid #1E2250}
 .brand img{height:22px}
@@ -50,7 +50,7 @@ aside.side{background:var(--side);color:var(--sideink);position:sticky;top:0;hei
 .av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font-weight:700;font-size:12px;flex:none}
 .av.sm{width:22px;height:22px;font-size:10.5px}
 .user select{border:none;background:none;font-weight:600;cursor:pointer}
-.content{padding:22px 26px 40px;max-width:1360px}
+.content{padding:22px 26px 40px;max-width:none}
 .ph{display:flex;align-items:flex-end;gap:14px;margin-bottom:18px;flex-wrap:wrap}
 .ph h1{font-size:21px;margin:0;letter-spacing:-.01em}
 .ph .sub{color:var(--soft);margin-top:3px}
@@ -207,7 +207,7 @@ body.foco .side,body.foco .top{display:none}body.foco .app{grid-template-columns
 .rh-sel{display:flex;flex-direction:column;gap:5px;min-width:220px}.rh-sel label{font-size:12.5px;color:#C9CCEE}.rh-sel select{background:#fff;color:#111;border:0;border-radius:8px;padding:9px 12px;font:inherit;font-size:14px}
 .brand .sym{display:none;width:30px;height:30px}.mini-btn{background:none;border:1px solid #2A2F66;color:#A9AEE0;border-radius:7px;padding:5px 9px;cursor:pointer;font:inherit;font-size:12px;margin-bottom:8px;display:block}.mini-btn:hover{background:var(--side2);color:#fff}
 .sfoot .ver{display:block}
-body.mini .app{grid-template-columns:68px 1fr;background:linear-gradient(90deg,var(--side) 68px,transparent 68px)}
+body.mini .app{grid-template-columns:68px minmax(0,1fr);background:linear-gradient(90deg,var(--side) 68px,transparent 68px)}
 body.mini .brand{justify-content:center;padding:16px 0 14px}body.mini .brand .wm{display:none}body.mini .brand .sym{display:block}
 body.mini .snav{padding:10px 10px;overflow-x:hidden}body.mini .sgrp{font-size:0;padding:0;height:1px;background:#262B5E;margin:12px 6px}body.mini .snav .sgrp:first-child{margin-top:4px}
 body.mini .sl{justify-content:center;padding:10px 0}body.mini .sl span{display:none}body.mini .sl svg{width:19px;height:19px}
@@ -225,7 +225,15 @@ tr.tr-atr td:first-child{box-shadow:inset 3px 0 0 #C0262D}.evdot{display:inline-
 .as-f{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}.as-f textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13.5px;background:var(--panel);color:var(--ink)}
 .vivo{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute);margin-right:12px;cursor:default}.vivo i{width:7px;height:7px;border-radius:50%;background:#16A34A;box-shadow:0 0 0 0 #16A34A66;animation:pulso 2.4s infinite}@keyframes pulso{0%{box-shadow:0 0 0 0 #16A34A55}70%{box-shadow:0 0 0 7px #16A34A00}100%{box-shadow:0 0 0 0 #16A34A00}}
 .content{padding-bottom:90px}
-body.largo .content{max-width:none}
+/* telas de todos os tamanhos: ocupa a largura disponível e reorganiza as colunas */
+.g>*{min-width:0}
+.kp6{grid-template-columns:repeat(6,minmax(0,1fr))}.kp5{grid-template-columns:repeat(5,minmax(0,1fr))}.kp4{grid-template-columns:repeat(4,minmax(0,1fr))}.kp3{grid-template-columns:repeat(3,minmax(0,1fr))}.kp2{grid-template-columns:repeat(2,minmax(0,1fr))}.kp1{grid-template-columns:1fr}
+@media(max-width:1440px){.kp6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1180px){.kp5{grid-template-columns:repeat(3,minmax(0,1fr))}.kp4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.kp6,.kp5,.kp3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:2300px){.content{max-width:2200px}}
+@media(max-width:1280px){.content{padding:18px 18px 90px}.rhero{flex-wrap:wrap}.rh-sel{margin-left:auto}}
+@media(max-width:900px){.c11,.c21{grid-template-columns:1fr}.ph .act{margin-left:0}}
 </style>
 </head>
 <body>
