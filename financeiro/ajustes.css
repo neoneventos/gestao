@@ -36,3 +36,8 @@ html.neon .nx-table tbody tr:nth-child(even) td{background:rgba(255,255,255,.025
 html.neon .nx-table tbody tr:hover td{background:rgba(34,211,238,.10)}
 html.neon .nx-table tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 #22D3EE}
 html.neon select{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(150,128,255,.35)}html.neon option{background:#0E0C2A;color:#F1EEFF}
+/* modo escuro na mesma paleta azul-marinho do Gestão Neon (antes era grafite) */
+html.dark:not(.neon){--color-bg:#0B0D1C;--color-panel:#14172E;--color-fg:#E9EAF5;--color-fg-muted:#A6AAC6;--color-border-line:#262A4A;--color-border:#262A4A;--color-bg-subtle:rgba(160,170,230,.06);
+  --color-ok:#3CC892;--color-bad:#FF7A80;--color-warn:#F2A54A;--cds-text-secondary:#A6AAC6;--cds-chart-grid:rgba(160,170,230,.12);--cds-surface-popover:#1B1F3D;--cds-border:#2E3358}
+html.dark:not(.neon).embutido body{background:transparent}
+html.dark:not(.neon) .nx-kpi{background:color-mix(in srgb,var(--c) 11%,var(--color-panel))}
