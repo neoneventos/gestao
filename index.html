@@ -225,6 +225,12 @@ tr.tr-atr td:first-child{box-shadow:inset 3px 0 0 #C0262D}.evdot{display:inline-
 .as-f{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}.as-f textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13.5px;background:var(--panel);color:var(--ink)}
 .vivo{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute);margin-right:12px;cursor:default}.vivo i{width:7px;height:7px;border-radius:50%;background:#16A34A;box-shadow:0 0 0 0 #16A34A66;animation:pulso 2.4s infinite}@keyframes pulso{0%{box-shadow:0 0 0 0 #16A34A55}70%{box-shadow:0 0 0 7px #16A34A00}100%{box-shadow:0 0 0 0 #16A34A00}}
 .content{padding-bottom:90px}
+/* cores executivas nos cartões e quadros (mesmo estilo do Painel financeiro) */
+.kcor>.kpi{--c:#2E3270;border-top:3px solid var(--c);background:color-mix(in srgb,var(--c) 6%,var(--panel))}
+.kret>.kpi:nth-child(1),.kretv>.kpi:nth-child(1){--c:#3B3F8F}.kret>.kpi:nth-child(2){--c:#0E8A5F}.kret>.kpi:nth-child(3),.kretv>.kpi:nth-child(3){--c:#D97706}
+.kret>.kpi:nth-child(4),.kretv>.kpi:nth-child(2){--c:#C0262D}.kret>.kpi:nth-child(5),.kretv>.kpi:nth-child(4){--c:#9B3B5A}.kret>.kpi:nth-child(6){--c:#6D4AE8}
+.tp{border-top:3px solid var(--tc,#3B3F8F)}.tp-ok{--tc:#0E8A5F}.tp-vi{--tc:#6D4AE8}.tp-nv{--tc:#3B3F8F}.tp-tq{--tc:#0891B2}.tp-bl{--tc:#4F46E5}.tp-am{--tc:#D97706}
+html.dark .kcor>.kpi{background:color-mix(in srgb,var(--c) 12%,var(--panel))}
 /* telas de todos os tamanhos: ocupa a largura disponível e reorganiza as colunas */
 .g>*{min-width:0}
 .kp6{grid-template-columns:repeat(6,minmax(0,1fr))}.kp5{grid-template-columns:repeat(5,minmax(0,1fr))}.kp4{grid-template-columns:repeat(4,minmax(0,1fr))}.kp3{grid-template-columns:repeat(3,minmax(0,1fr))}.kp2{grid-template-columns:repeat(2,minmax(0,1fr))}.kp1{grid-template-columns:1fr}
