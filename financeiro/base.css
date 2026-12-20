@@ -1,0 +1,37 @@
+/* Tokens de cor, fonte e espaçamento (equivalentes aos do painel no Claude) */
+:root{
+  --font-anthropic-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-anthropic-serif:ui-serif,Georgia,"Times New Roman",serif;
+  --cds-font-size-caption:12px;--cds-font-size-body:15px;--cds-font-size-heading:22px;--cds-font-size-title:26px;
+  --cds-font-weight-medium:600;--cds-gap-sm:10px;--cds-gap-md:16px;--cds-radius:10px;
+  --color-bg:#F6F5F1;--color-panel:#FFFFFF;--color-fg:#1F1E1B;--color-fg-muted:#6B6A64;
+  --color-border-line:rgba(31,30,27,.12);--color-border:rgba(31,30,27,.12);--color-bg-subtle:rgba(31,30,27,.05);
+  --color-ok:#12805F;--color-bad:#C42B4E;--color-warn:#B87708;
+  --cds-text-secondary:#6B6A64;--cds-chart-grid:rgba(31,30,27,.09);
+  --cds-surface-popover:#FFFFFF;--cds-border:rgba(31,30,27,.15);--cds-shadow-popover:0 6px 20px rgba(0,0,0,.12);
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme: dark){:root{
+  --color-bg:#1A1A18;--color-panel:#242422;--color-fg:#ECEBE6;--color-fg-muted:#A3A19A;
+  --color-border-line:rgba(236,235,230,.13);--color-border:rgba(236,235,230,.13);--color-bg-subtle:rgba(236,235,230,.06);
+  --color-ok:#3FC79A;--color-bad:#F06A86;--color-warn:#F0B44A;
+  --cds-text-secondary:#A3A19A;--cds-chart-grid:rgba(236,235,230,.1);
+  --cds-surface-popover:#2D2D2A;--cds-border:rgba(236,235,230,.18);--cds-shadow-popover:0 6px 20px rgba(0,0,0,.45);
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans);-webkit-text-size-adjust:100%}
+#dash-root{max-width:1440px;margin:0 auto;padding:16px}
+@media (max-width:520px){#dash-root{padding:10px}}
+.dash-select{font:inherit;font-size:14px;padding:7px 10px;border-radius:8px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);min-width:220px}
+.dash-skeleton{color:transparent!important;background:linear-gradient(90deg,var(--color-bg-subtle),transparent,var(--color-bg-subtle));background-size:200% 100%;animation:sk 1.2s infinite;border-radius:6px}
+@keyframes sk{to{background-position:-200% 0}}
+.nx-upd{margin:6px 0 0;font-size:12px;color:#B9B6E8;font-variant-numeric:tabular-nums}
+.nx-upd.erro{color:#FFB4C2}
+.nx-upd-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px}
+.nx-upd-row .nx-upd{margin:0}
+/* App no celular: respeitar o entalhe/área da câmera */
+#dash-root{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+@media (max-width:520px){#dash-root{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}}
+/* App no iPhone: o conteúdo começa logo abaixo da hora/bateria, sobre o fundo claro da página */
+#dash-root{padding-top:max(16px,calc(env(safe-area-inset-top) + 10px))}
+@media (max-width:520px){#dash-root{padding-top:max(10px,calc(env(safe-area-inset-top) + 8px))}}

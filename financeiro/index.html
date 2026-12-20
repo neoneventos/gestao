@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel Financeiro de Eventos — Neon 2026</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Financeiro Neon">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#010135">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Neon Escola de Música">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://neoneventos.github.io/painel-financeiro/">
+<meta property="og:title" content="Painel Financeiro · Eventos Neon 2026">
+<meta property="og:description" content="Resultados, margem e pendências dos eventos da Neon">
+<meta property="og:image" content="https://neoneventos.github.io/painel-financeiro/og.jpg">
+<meta property="og:image:secure_url" content="https://neoneventos.github.io/painel-financeiro/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tema-neon.css">
+<link rel="stylesheet" href="mes.css">
+<link rel="stylesheet" href="ajustes.css">
+</head>
+<body>
+<div id="dash-root">
+<div class="nx">
+  <header class="nx-top" id="topo">
+    <div class="nx-id">
+    <div class="nx-logo"><img src="assets/logo-simbolo.png" alt="Neon Escola de Música"><img class="nx-logo-full" src="assets/logo-branco.png" alt="Neon Escola de Música"></div>
+    <div class="nx-brand">
+      <p class="nx-kicker">Neon Escola de Música · Eventos 2026</p>
+      <h1>Painel Financeiro de Eventos</h1>
+      <p class="nx-sub"><span data-draw="escopo">—</span> · <span class="nx-res-word" data-draw="pill"></span> <a class="nx-ptlink" href="#todos-pontos"><span data-draw="npontos">—</span></a></p>
+      <div class="nx-upd-row">
+        <p class="nx-upd" data-atualizado>Carregando dados…</p>
+      </div>
+    </div>
+    </div>
+    <div class="nx-filter">
+      <label for="nx-ev">Evento</label>
+      <select id="nx-ev" class="dash-select" data-draw="sel" aria-label="Filtrar por evento"></select>
+      <button class="nx-clear" id="nx-clear" type="button" hidden>Limpar filtro</button>
+    </div>
+  </header>
+
+  <section class="nx-kpis" id="consolidado" aria-label="Consolidado">
+    <div class="nx-kpi k-rec" id="kpi-receita"><h3>Receita líquida</h3><span class="v" data-draw="kpi" data-field="receita">—</span></div>
+    <div class="nx-kpi k-des" id="kpi-despesa"><h3>Despesas</h3><span class="v" data-draw="kpi" data-field="despesa">—</span></div>
+    <div class="nx-kpi k-res" id="kpi-resultado"><h3>Resultado</h3><span class="v" data-draw="kpi" data-field="resultado">—</span></div>
+    <div class="nx-kpi k-mag" id="kpi-margem"><h3>Margem</h3><span class="v" data-draw="kpi" data-field="margem_pct">—</span></div>
+    <div class="nx-kpi k-cya" id="kpi-roi"><h3>ROI</h3><span class="v" data-draw="kpi" data-field="roi_pct">—</span></div>
+    <div class="nx-kpi k-gry" id="kpi-concedida"><h3>Receita concedida</h3><span class="v" data-draw="kpi" data-field="concedida">—</span></div>
+  </section>
+  <div class="nx-strip" id="pendencias">
+    <button type="button" class="nx-drill" id="btn-receber" data-alvo="pend-receber" aria-expanded="false" aria-controls="pend-receber">A receber <b data-draw="kpi" data-field="a_receber">—</b><span class="nx-chev" aria-hidden="true"></span></button>
+    <button type="button" class="nx-drill" id="btn-pagar" data-alvo="pend-pagar" aria-expanded="false" aria-controls="pend-pagar">A pagar <b data-draw="kpi" data-field="a_pagar">—</b><span class="nx-chev" aria-hidden="true"></span></button>
+    <span>Taxas pagas <b data-draw="kpi" data-field="taxas">—</b></span>
+    <button type="button" class="nx-drill" id="btn-leads" data-alvo="pend-leads" aria-expanded="false" aria-controls="pend-leads">Leads <b data-draw="kpi" data-field="leads">—</b><span class="nx-chev" aria-hidden="true"></span></button>
+  </div>
+  <section class="nx-pend p-lead" id="pend-leads" hidden aria-label="Leads">
+    <div class="nx-pend-h"><h2>Leads</h2><p>Contatos lançados como Lead na planilha</p><button type="button" class="nx-x" aria-label="Fechar">×</button></div>
+    <div class="nx-tablewrap">
+      <table class="nx-table nx-pt nx-lt">
+        <thead><tr><th>Nome</th><th>Evento</th><th>Data</th><th>Linha</th></tr></thead>
+        <tbody data-draw="leads_tab"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="nx-pend p-rec" id="pend-receber" hidden aria-label="Pendente de receber">
+    <div class="nx-pend-h"><h2>Pendente de receber</h2><p>Receitas com Status Pendente na planilha</p><button type="button" class="nx-x" aria-label="Fechar">×</button></div>
+    <div class="nx-tablewrap">
+      <table class="nx-table nx-pt">
+        <thead><tr><th>Evento</th><th>Descrição</th><th>Linha</th><th>Valor líquido</th></tr></thead>
+        <tbody data-draw="pend_receber"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="nx-pend p-pag" id="pend-pagar" hidden aria-label="Pendente de pagar">
+    <div class="nx-pend-h"><h2>Pendente de pagar</h2><p>Despesas com Status Pendente na planilha</p><button type="button" class="nx-x" aria-label="Fechar">×</button></div>
+    <div class="nx-tablewrap">
+      <table class="nx-table nx-pt">
+        <thead><tr><th>Evento</th><th>Descrição</th><th>Linha</th><th>Valor líquido</th></tr></thead>
+        <tbody data-draw="pend_pagar"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="nx-main">
+    <section class="nx-card c-nav" id="resumo-eventos">
+      <div class="nx-ch"><h2>Resumo por evento</h2><p>Toque num evento para filtrar a tela</p></div>
+      <div class="nx-tablewrap">
+        <table class="nx-table nx-ev">
+          <thead><tr><th>Evento</th><th class="c-rd">Receita</th><th class="c-rd">Despesas</th><th>Resultado</th><th>Margem</th></tr></thead>
+          <tbody data-draw="evtable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="nx-card c-mag" id="analise-categoria">
+      <div class="nx-ch"><h2>Despesas por categoria</h2><p>Valor e fatia do total de despesas</p></div>
+      <div class="nx-chart" data-draw="catbars"></div>
+    </section>
+
+    <div class="nx-col">
+      <section class="nx-card c-cya" id="mensal">
+        <div class="nx-ch"><h2>Receita × despesa por mês</h2><p>Pela data do evento · toque num mês para ver os eventos</p></div>
+        <div class="nx-chart nx-chart-s" data-draw="mensal"></div>
+        <div class="nx-legend"><span><i class="sw-rec"></i>Receita líquida</span><span><i class="sw-des"></i>Despesas</span></div>
+        <div class="nx-mlist" id="mes-eventos" data-draw="mes_lista"></div>
+      </section>
+      <section class="nx-card c-grn" id="origem-receita">
+        <div class="nx-ch"><h2>De onde vem a receita</h2><p>Receita líquida por origem e o que foi concedido</p></div>
+        <div class="nx-stack" data-draw="recbar"></div>
+        <div class="nx-sleg" data-draw="recleg"></div>
+      </section>
+    </div>
+  </div>
+
+  <details class="nx-more" id="detalhe-edicoes">
+    <summary>Detalhe por edição</summary>
+    <div class="nx-tablewrap">
+      <table class="nx-table ed">
+        <thead><tr><th>Evento</th><th>Edição</th><th>Data</th><th>Receita líquida</th><th>Despesas</th><th>Resultado</th><th>Margem</th><th>Concedida</th></tr></thead>
+        <tbody data-draw="edtable"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="nx-more" id="todos-pontos">
+    <summary>Pontos de atenção na planilha <span class="nx-ptsum" data-draw="ptsum"></span></summary>
+    <p class="nx-note">Sugestões de ajuste, com a linha da aba Base Lançamentos. O painel não altera o arquivo: a correção é feita na planilha e aparece aqui na próxima atualização.</p>
+    <div class="nx-tablewrap">
+      <table class="nx-table nx-pts">
+        <thead><tr><th>Tipo</th><th>Linha</th><th>Evento</th><th>Descrição</th><th>O que parece errado</th><th>Sugestão de ajuste</th></tr></thead>
+        <tbody data-draw="ptstable"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="nx-more nx-foot" id="definicoes">
+    <summary>Como os números são calculados</summary>
+    <p>Fonte: aba Base Lançamentos da planilha Controle Financeiro Eventos 2026_v03, no OneDrive da Neon. O GitHub lê a planilha a cada 10 minutos (só leitura) e atualiza este painel; a data e a hora da última leitura aparecem no topo. Com a página aberta, o painel busca a versão nova sozinho a cada 5 minutos. Receita líquida = valor bruto − taxas, exceto lançamentos "Isento", que vão para Receita concedida. Margem = resultado ÷ receita líquida. ROI = resultado ÷ despesas. "A receber" e "A pagar" somam lançamentos marcados como Pendente na coluna Status, que continuam contando no resultado. Para ler, o painel só unifica nomes (grafias do mesmo evento, categorias de foto e vídeo).</p>
+  </details>
+</div>
+</div>
+<script src="../firebase-config.js"></script>
+<script type="module">
+// Lê os lançamentos do Firebase usando o login do Gestão Neon (mesmo endereço, mesma sessão).
+import * as F from '../fb.js';
+const app = F.initializeApp(window.FIREBASE_CONFIG), auth = F.getAuth(app), db = F.getFirestore(app);
+const pronto = new Promise(ok => { const u = F.onAuthStateChanged(auth, user => { u(); ok(user); }); });
+window.lerFinanceiroNeon = async () => {
+  const user = await pronto;
+  if (!user) throw new Error('Entre no Gestão Neon para ver o financeiro.');
+  const d = await F.getDoc(F.doc(db, 'financeiro', 'planilha_eventos'));
+  if (!d.exists()) throw new Error('A planilha financeira ainda não foi lida pelo sistema.');
+  const o = d.data(); return { gerado_em: o.gerado_em, rows: JSON.parse(o.json || '[]') };
+};
+window.dispatchEvent(new Event('financeiro-pronto'));
+</script>
+<script src="d3.min.js"></script>
+<script src="dash.js"></script>
+<script src="calc.js"></script>
+<script src="draw.js"></script>
+<script src="mes.js"></script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});});}</script>
+</body>
+</html>

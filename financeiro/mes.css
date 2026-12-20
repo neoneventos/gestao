@@ -1,0 +1,11 @@
+.nx-mlist:empty{display:none}
+.nx-mlist{margin-top:8px;border-top:1px solid var(--color-border,rgba(0,0,0,.1));padding-top:6px;font-size:12.5px}
+.nx-mlist .nx-ml-h{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.nx-mlist .nx-ml-h span{font-weight:600;font-variant-numeric:tabular-nums}
+.nx-mlist .nx-ml-h .nx-x{margin-left:auto}
+.nx-mlist ul{list-style:none;margin:0;padding:0}
+.nx-mlist li button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:8px;width:100%;padding:3px 4px;border-radius:4px;cursor:pointer}
+.nx-mlist li button:hover,.nx-mlist li button:focus-visible{background:var(--color-bg-subtle,rgba(0,0,0,.05))}
+.nx-mlist em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:600}
+.nx-mlist .neg{color:var(--des)}.nx-mlist .pos{color:var(--rec)}
+#mensal [data-draw="mensal"] svg rect.hit{cursor:pointer}

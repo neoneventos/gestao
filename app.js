@@ -138,9 +138,9 @@ function render() {
 }
 
 /* ---------- Financeiro (painel financeiro dos eventos, embutido) ---------- */
-const PAINEL_FIN = 'https://neoneventos.github.io/painel-financeiro/';
+const PAINEL_FIN = 'financeiro/'; // painel financeiro dentro do sistema: lê do Firebase, só com login e permissão de Financeiro
 function financeiro() {
-  M().innerHTML = header('Financeiro dos eventos', 'Painel da planilha "Controle Financeiro Eventos 2026" · atualiza sozinho a cada 10 minutos', `<a class="btn" style="text-decoration:none;color:inherit" href="${PAINEL_FIN}" target="_blank" rel="noopener">Abrir em tela cheia ↗</a>`) +
+  M().innerHTML = header('Financeiro dos eventos', 'Painel da planilha "Controle Financeiro Eventos 2026" · atualiza sozinho a cada 10 minutos · só para quem tem Financeiro', `<a class="btn" style="text-decoration:none;color:inherit" href="${PAINEL_FIN}" target="_blank" rel="noopener">Abrir em tela cheia ↗</a>`) +
     `<div class="pn" style="padding:0;overflow:hidden"><iframe src="${PAINEL_FIN}" title="Painel financeiro dos eventos" style="display:block;width:100%;height:calc(100vh - 190px);min-height:560px;border:0" loading="lazy"></iframe></div>`;
 }
 
@@ -196,11 +196,10 @@ function syncInfo() { return S.meta ? `<span class="src">Emusys sincronizado em 
 
 /* ---------- Painel ---------- */
 /* ---------- Painel: visão geral da Neon (cada pessoa vê só os blocos que o perfil libera) ---------- */
-const FIN_URL = 'https://neoneventos.github.io/painel-financeiro/data/lancamentos.json';
 async function carregarFinanceiroEventos(forcar) {
   if (S.finEv && !forcar && Date.now() - S.finEv.lido < 600000) return;
-  const r = await fetch(FIN_URL + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
-  const d = await r.json(), nome = {}, ev = {};
+  const doc0 = await F.getDoc(F.doc(db, 'financeiro', 'planilha_eventos')); if (!doc0.exists()) throw new Error('sem dados');
+  const o0 = doc0.data(), d = { gerado_em: o0.gerado_em, rows: JSON.parse(o0.json || '[]') }, nome = {}, ev = {};
   let receita = 0, despesa = 0;
   (d.rows || []).forEach(x => { const tp = String(x.tipo || '').trim(), v = Number(x.valor_liquido) || 0, k = String(x.evento || '').trim().toLowerCase(); if (!k) return;
     nome[k] = nome[k] || String(x.evento).trim(); ev[k] = ev[k] || { r: 0, d: 0 };
