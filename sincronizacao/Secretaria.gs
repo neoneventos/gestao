@@ -57,6 +57,6 @@ function lerSecretaria() {
 
 function instalarAgendamentoSecretaria() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'lerSecretaria') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('lerSecretaria').timeBased().everyHours(6).create();
-  Logger.log('Agendamento criado: Retorno da Secretaria a cada 6 horas.');
+  ScriptApp.newTrigger('lerSecretaria').timeBased().everyHours(2).create();
+  Logger.log('Agendamento criado: Retorno da Secretaria a cada 2 horas.');
 }
