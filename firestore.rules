@@ -56,6 +56,8 @@ service cloud.firestore {
     match /inscricoes/{id} { allow read: if ve("inscricoes"); allow create, update: if edita("inscricoes") && assinada(); allow delete: if false; }
     match /bandas/{id}     { allow read: if ve("inscricoes"); allow create, update: if edita("inscricoes") && assinada(); allow delete: if false; }
     match /financeiro/{id} { allow read: if ve("financeiro"); allow create, update: if edita("financeiro") && assinada(); allow delete: if false; }
+    // Retorno da Secretaria: só a diretoria (Administrador) lê; só a sincronização grava.
+    match /secretaria/{id} { allow read: if admin(); allow write: if false; }
     match /config/{id}     { allow read: if logado();         allow create, update: if edita("config") && assinada();     allow delete: if false; }
 
     // Dados do Emusys: só leitura. Quem grava é a sincronização (Apps Script da conta da escola).

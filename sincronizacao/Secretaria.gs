@@ -1,0 +1,62 @@
+/**
+ * Retorno da Secretaria: resume leads e matrículas do Emusys (SÓ LEITURA) e grava o resumo no Firebase,
+ * em secretaria/resumo. Só a diretoria (perfil Administrador) consegue ler.
+ * Não guarda nomes de alunos nem de leads: só contagens por mês e por pessoa da equipe.
+ * Usa funções do projeto: getDesc_ (Descoberta.gs), paginar2_/mes2_ (Descoberta2.gs), lista_ (Código.gs),
+ * campos_fs_/docNome_/fsCommit_ (Sync.gs).
+ */
+var SEC_ANA = 'Ana (IA)';
+
+function lerSecretaria() {
+  var t0 = Date.now();
+  var us = lista_((getDesc_('usuarios', {}).json) || {});
+  var nomeU = {}; us.forEach(function (u) { nomeU[u.id] = u.nome; });
+
+  var leads = paginar2_('leads', {}, 120);
+  if (!leads.completo) throw new Error('Leitura dos leads incompleta (' + (leads.erro || 'limite de páginas') + '). Nada foi gravado.');
+  var M = {}, pessoas = {}, motivos = {}, estagiosTodos = {};
+  function mes(m) { return M[m] = M[m] || { leads: 0, ana: 0, semDono: 0, matriculados: 0, arquivados: 0, abandonados: 0, criou: {}, atende: {}, matr: {}, estagio: {} }; }
+  leads.forEach(function (l) {
+    var m = mes2_(l.data_hora_criacao); if (m === '?') return;
+    var o = mes(m), cid = l.criado_por ? l.criado_por.id : null;
+    var criador = (cid === 0 || cid === '0' || !l.criado_por || !l.criado_por.nome) ? SEC_ANA : l.criado_por.nome;
+    var atend = l.nome_atendente || '';
+    var est = (l.estagio_funil && l.estagio_funil.nome) || 'Sem estágio';
+    o.leads++; if (criador === SEC_ANA) o.ana++; if (!atend) o.semDono++;
+    o.criou[criador] = (o.criou[criador] || 0) + 1;
+    if (atend) o.atende[atend] = (o.atende[atend] || 0) + 1;
+    o.estagio[est] = (o.estagio[est] || 0) + 1; estagiosTodos[est] = 1;
+    if (/matriculad/i.test(est)) { o.matriculados++; var resp = atend || criador; o.matr[resp] = (o.matr[resp] || 0) + 1; }
+    if (l.status === 'arquivado') o.arquivados++;
+    if (l.status === 'abandonado') o.abandonados++;
+    if (l.arquivamento && l.arquivamento.motivo_nome) { var a = m.slice(0, 4); motivos[a] = motivos[a] || {}; motivos[a][l.arquivamento.motivo_nome] = (motivos[a][l.arquivamento.motivo_nome] || 0) + 1; }
+    pessoas[criador] = 1; if (atend) pessoas[atend] = 1;
+  });
+
+  var mats = paginar2_('matriculas', {}, 40);
+  if (!mats.completo) throw new Error('Leitura das matrículas incompleta. Nada foi gravado.');
+  var MM = {};
+  mats.forEach(function (x) { var m = mes2_(x.data_matricula); if (m === '?') return; MM[m] = MM[m] || { novas: 0, ativasHoje: 0 }; MM[m].novas++; if (x.status === 'ativa') MM[m].ativasHoje++; });
+
+  // Premissas ficam nas Propriedades do script (nunca no código, que é público):
+  // SEC_CUSTO_ANUAL (ex.: 58800), SEC_LTV (ex.: 3485), SEC_ENTRADA (ex.: 2026-01), SEC_EQUIPE (nomes da Secretaria, separados por vírgula),
+  // SEC_DIRECAO (nomes da direção, separados por vírgula), SEC_NOTA (texto curto com a base do custo).
+  var P = PropertiesService.getScriptProperties();
+  var premissas = { custoAnual: Number(P.getProperty('SEC_CUSTO_ANUAL') || 0), ltv: Number(P.getProperty('SEC_LTV') || 0), entrada: P.getProperty('SEC_ENTRADA') || '',
+    equipe: (P.getProperty('SEC_EQUIPE') || '').split(',').map(function (x) { return x.trim(); }).filter(String),
+    direcao: (P.getProperty('SEC_DIRECAO') || '').split(',').map(function (x) { return x.trim(); }).filter(String), nota: P.getProperty('SEC_NOTA') || '' };
+  var resumo = { premissas: premissas, gerado: Utilities.formatDate(new Date(), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm") + '-03:00', totalLeads: leads.length, totalMatriculas: mats.length,
+    ana: SEC_ANA, meses: M, matriculas: MM, motivos: motivos, pessoas: Object.keys(pessoas), estagios: Object.keys(estagiosTodos), usuarios: us.map(function (u) { return u.nome; }) };
+  var json = JSON.stringify(resumo);
+  fsCommit_([
+    { update: { name: docNome_('secretaria', 'resumo'), fields: campos_fs_({ em: new Date(), json: json }) } },
+    { update: { name: docNome_('secretaria', 'status'), fields: campos_fs_({ lidaEm: new Date(), leads: leads.length, matriculas: mats.length, segundos: Math.round((Date.now() - t0) / 1000) }) } }
+  ]);
+  Logger.log('Retorno da Secretaria atualizado: ' + leads.length + ' leads, ' + mats.length + ' matrículas, ' + Object.keys(M).length + ' meses (' + json.length + ' bytes).');
+}
+
+function instalarAgendamentoSecretaria() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'lerSecretaria') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('lerSecretaria').timeBased().everyHours(6).create();
+  Logger.log('Agendamento criado: Retorno da Secretaria a cada 6 horas.');
+}

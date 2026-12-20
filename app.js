@@ -101,11 +101,12 @@ F.onAuthStateChanged(auth, u => { S.user = u; S.me = null; S.alunos = null; S.re
 /* ---------- shell ---------- */
 const IC = { retencao: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>', painel: '<path d="M3 13h8V3H3zM13 21h8v-8h-8zM3 21h8v-6H3zM13 11h8V3h-8z"/>', eventos: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', tarefas: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', cronograma: '<path d="M3 6h10M7 12h12M5 18h8"/>', pendencias: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', inscricoes: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', financeiro: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>', alunos: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', auditoria: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' };
 IC.painelEv = IC.painel;
+IC.secretaria = '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 11l2 2 4-4"/>';
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
-const PAGES = [['Gestão de eventos', [['painelEv', 'Painel'], ['eventos', 'Eventos'], ['tarefas', 'Tarefas'], ['cronograma', 'Cronograma', 1], ['inscricoes', 'Inscrições', 1], ['financeiro', 'Painel financeiro']]], ['Gestão administrativa', [['painel', 'Painel'], ['alunos', 'Alunos e turmas'], ['retencao', 'Retenção 2026']]], ['Sistema', [['auditoria', 'Registro de ações'], ['config', 'Configurações']]]];
-const PRONTOS = ['painelEv', 'painel', 'eventos', 'tarefas', 'financeiro', 'alunos', 'retencao', 'auditoria', 'config'];
+const PAGES = [['Gestão de eventos', [['painelEv', 'Painel'], ['eventos', 'Eventos'], ['tarefas', 'Tarefas'], ['cronograma', 'Cronograma', 1], ['inscricoes', 'Inscrições', 1], ['financeiro', 'Painel financeiro']]], ['Gestão administrativa', [['painel', 'Painel'], ['alunos', 'Alunos e turmas'], ['retencao', 'Retenção 2026'], ['secretaria', 'Retorno da Secretaria']]], ['Sistema', [['auditoria', 'Registro de ações'], ['config', 'Configurações']]]];
+const PRONTOS = ['painelEv', 'painel', 'eventos', 'tarefas', 'financeiro', 'alunos', 'retencao', 'secretaria', 'auditoria', 'config'];
 const PAGEMOD = { retencao: 'alunos', painelEv: 'eventos' };
-const canPage = p => can(PAGEMOD[p] || p);
+const canPage = p => p === 'secretaria' ? isAdmin() : can(PAGEMOD[p] || p);
 function montarShell() {
   document.body.innerHTML = `<div class="app"><aside class="side"><div class="brand"><img class="sym" src="favicon.png" alt="Neon"><div class="wm"><img src="logo-neon.png" alt="Neon"><div class="sys">Gestão Neon</div></div></div><div class="snav" id="snav"></div><div class="sfoot"><button class="mini-btn" id="miniBtn"></button><span class="ver">Versão 1 · dados reais</span></div></aside>
   <div><div class="top"><div class="crumb" id="crumb"></div><div style="margin-left:auto"></div><span class="vivo" id="vivo" title="Atualiza sozinho"><i></i>ao vivo</span>
@@ -129,7 +130,7 @@ function montarShell() {
 function side() {
   $('#snav').innerHTML = PAGES.map(([g, it]) => [g, it.filter(i => canPage(i[0]))]).filter(x => x[1].length).map(([g, it]) => `<div class="sgrp">${g}</div>` + it.map(([k, l, breve]) => `<button class="sl ${S.page === k ? 'on' : ''}" data-p="${k}" title="${esc(l)}${breve ? ' (em breve)' : ''}" ${breve ? 'disabled style="opacity:.5;cursor:default"' : ''}>${ico(k)}<span>${l}</span>${breve ? '<span class="bdg" style="background:#3A3F7A">em breve</span>' : ''}</button>`).join('')).join('');
   document.querySelectorAll('[data-p]').forEach(b => { if (!b.disabled) b.onclick = () => { S.page = b.dataset.p; S.sub = 'visao'; S.evId = null; render(); window.scrollTo(0, 0); }; });
-  const n = { painel: 'Painel administrativo', painelEv: 'Painel de eventos', eventos: S.evId && S.eventos && evDe(S.evId) ? 'Eventos › ' + esc(evDe(S.evId).nome) : 'Eventos', tarefas: 'Tarefas', financeiro: 'Painel financeiro', alunos: 'Alunos e turmas', retencao: 'Retenção 2026', auditoria: 'Registro de ações', config: 'Configurações' };
+  const n = { secretaria: 'Retorno da Secretaria', painel: 'Painel administrativo', painelEv: 'Painel de eventos', eventos: S.evId && S.eventos && evDe(S.evId) ? 'Eventos › ' + esc(evDe(S.evId).nome) : 'Eventos', tarefas: 'Tarefas', financeiro: 'Painel financeiro', alunos: 'Alunos e turmas', retencao: 'Retenção 2026', auditoria: 'Registro de ações', config: 'Configurações' };
   $('#crumb').innerHTML = `Neon Gestão › <b>${n[S.page]}</b>`;
 }
 const M = () => $('#main');
@@ -166,7 +167,7 @@ function render() {
   if (S.page !== 'retencao' && document.body.classList.contains('foco')) document.body.classList.remove('foco');
   if (!PRONTOS.includes(S.page) || !canPage(S.page)) S.page = PRONTOS.find(p => canPage(p)) || 'painel';
   side();
-  ({ painel, painelEv, eventos, tarefas, financeiro, alunos, retencao, auditoria, config })[S.page]();
+  ({ painel, painelEv, eventos, tarefas, financeiro, alunos, retencao, secretaria, auditoria, config })[S.page]();
 }
 
 /* ---------- Financeiro (painel financeiro dos eventos, embutido) ---------- */
@@ -1072,3 +1073,96 @@ async function enviarAssistente(txt) {
 }
 
 function erro(e) { console.error(e); M().innerHTML = `<div class="pn empty">Não foi possível carregar os dados.<br><small>${esc(e.code || e.message)}</small></div>`; }
+
+/* ---------- Retorno da Secretaria (só diretoria / Administrador) ---------- */
+// Custo, datas e nomes da equipe NÃO ficam no código (o repositório é público): vêm do resumo gravado pelo
+// Apps Script a partir das Propriedades do script, e só a diretoria consegue ler (regra secretaria/*).
+const SEC_PALETA = ['#7C5CFF', '#0891B2', '#DB2777', '#0E8A5F'];
+let SEC = { custoAnual: 0, ltv: 0, entrada: '', equipe: [], direcao: [], nota: '' }, SEC_COR = {}, secNome = n => n;
+function secPreparar(R) {
+  SEC = Object.assign({ custoAnual: 0, ltv: 0, entrada: '', equipe: [], direcao: [], nota: '' }, R.premissas || {});
+  const primeiro = n => String(n).split(' ')[0];
+  const eq = SEC.equipe.map(primeiro), dir = SEC.direcao.map(primeiro);
+  secNome = n => /^ana \(ia\)/i.test(n) ? 'Ana (IA)' : eq.includes(primeiro(n)) ? primeiro(n) : dir.includes(primeiro(n)) ? 'Direção' : 'Outros';
+  SEC_COR = { 'Ana (IA)': '#F59E0B', 'Direção': '#3B3F8F', Outros: '#A3A8C3' }; eq.forEach((n, i) => { SEC_COR[n] = SEC_PALETA[i % SEC_PALETA.length]; });
+  return [...eq, 'Ana (IA)', 'Direção', 'Outros'];
+}
+async function carregarSecretaria() {
+  const d = await F.getDoc(F.doc(db, 'secretaria', 'resumo'));
+  if (!d.exists()) throw new Error('O resumo da Secretaria ainda não foi gerado. Rode lerSecretaria no Apps Script.');
+  S.sec = JSON.parse(d.data().json || '{}');
+}
+async function secretaria() {
+  if (!isAdmin()) { M().innerHTML = '<div class="pn empty" style="padding:40px">Esta página é só da diretoria.</div>'; return; }
+  carregando(); try { await carregarSecretaria(); } catch (e) { return erro(e); }
+  const R = S.sec, meses = Object.keys(R.meses || {}).sort(), anoAt = new Date().getFullYear(); const ordem = secPreparar(R);
+  S.secAno = S.secAno || String(anoAt); const ano = S.secAno, anoAnt = String(+ano - 1);
+  const doAno = a => meses.filter(m => m.startsWith(a));
+  const soma = (a, f) => doAno(a).reduce((t, m) => t + f(R.meses[m]), 0);
+  const porPessoa = (a, campo) => { const o = {}; doAno(a).forEach(m => Object.entries(R.meses[m][campo] || {}).forEach(([k, v]) => { const n = secNome(k); o[n] = (o[n] || 0) + v; })); return o; };
+  const leadsA = soma(ano, x => x.leads), leadsB = soma(anoAnt, x => x.leads);
+  const matA = soma(ano, x => x.matriculados), matB = soma(anoAnt, x => x.matriculados);
+  const anaA = soma(ano, x => x.ana);
+  const ult3 = meses.slice(-3), semDono3 = ult3.reduce((t, m) => t + R.meses[m].semDono, 0), leads3 = ult3.reduce((t, m) => t + R.meses[m].leads, 0);
+  const equilibrio = SEC.custoAnual && SEC.ltv ? Math.ceil(SEC.custoAnual / SEC.ltv) : 0, ganho = matA - matB;
+  const mn = m => { const [a, b] = m.split('-'); return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+b - 1] + '/' + a.slice(2); };
+  const pc = (a, b) => b ? Math.round(100 * a / b) : 0;
+  const kpi = (l, v, d, c) => `<div class="pn kpi" style="--c:${c}"><div class="l">${l}</div><div class="n">${v}</div><div class="d">${d}</div></div>`;
+  const anos = [...new Set(meses.map(m => m.slice(0, 4)))].filter(a => +a >= 2024).reverse();
+  const sel = `<select class="fin" id="secAno" style="width:auto">${anos.map(a => `<option ${a === ano ? 'selected' : ''}>${a}</option>`).join('')}</select>`;
+
+  // gráfico 1: leads por mês, empilhados por quem registrou (últimos 24 meses)
+  const jan = meses.slice(-24);
+  const pilha = jan.map(m => { const o = {}; Object.entries(R.meses[m].criou || {}).forEach(([k, v]) => { const n = secNome(k); o[n] = (o[n] || 0) + v; }); return { m, o, t: R.meses[m].leads, sem: R.meses[m].semDono, mat: R.meses[m].matriculados }; });
+  const W = 1500, H = 300, x0 = 46, x1 = 1484, y0 = 30, y1 = 250, mx = Math.max(10, ...pilha.map(p => p.t)), bw = (x1 - x0) / Math.max(1, pilha.length);
+  const y = v => y1 - v / mx * (y1 - y0);
+  const iEntrada = SEC.entrada ? pilha.findIndex(p => p.m >= SEC.entrada) : -1;
+  const g1 = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Leads por mês, por quem registrou">
+    ${[0, .25, .5, .75, 1].map(f => `<line x1="${x0}" x2="${x1}" y1="${y(mx * f)}" y2="${y(mx * f)}" stroke="var(--line)"/><text x="${x0 - 6}" y="${y(mx * f) + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${Math.round(mx * f)}</text>`).join('')}
+    ${pilha.map((p, i) => { let acc = 0; return ordem.map(k => { const v = p.o[k] || 0; if (!v) return ''; const yy = y(acc + v), h = y(acc) - yy; acc += v; return `<rect x="${x0 + i * bw + 3}" y="${yy}" width="${bw - 6}" height="${h}" fill="${SEC_COR[k]}" rx="1.5"><title>${mn(p.m)} · ${k}: ${v} leads</title></rect>`; }).join('') + `<text x="${x0 + i * bw + bw / 2}" y="${y(p.t) - 4}" text-anchor="middle" font-size="10" fill="var(--soft)">${p.t}</text>` + (i % 3 === 0 || i === pilha.length - 1 ? `<text x="${x0 + i * bw + bw / 2}" y="${y1 + 16}" text-anchor="middle" font-size="11" fill="var(--mute)">${mn(p.m)}</text>` : ''); }).join('')}
+    ${iEntrada > 0 ? `<line x1="${x0 + iEntrada * bw}" x2="${x0 + iEntrada * bw}" y1="${y0 - 6}" y2="${y1}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".55"/><text x="${x0 + iEntrada * bw + 6}" y="${y0 + 4}" font-size="11" fill="var(--soft)">entrada da Secretaria</text>` : ''}
+  </svg><div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--soft);margin-top:6px">${ordem.map(k => `<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${SEC_COR[k]};margin-right:5px"></i>${k}</span>`).join('')}</div>`;
+
+  // gráfico 2: leads que chegaram a Matriculados, mês a mês, ano anterior × ano escolhido
+  const ms = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
+  const va = ms.map(k => (R.meses[ano + '-' + k] || {}).matriculados), vb = ms.map(k => (R.meses[anoAnt + '-' + k] || {}).matriculados);
+  const W2 = 760, x12 = 744, mx2 = Math.max(5, ...va.filter(v => v != null), ...vb.filter(v => v != null)), H2 = 220, y2b = 180, y2 = v => y2b - v / mx2 * 150, bw2 = (x12 - x0) / 12;
+  const g2 = `<svg viewBox="0 0 ${W2} ${H2}" style="width:100%;height:auto" role="img" aria-label="Leads matriculados por mês">
+    <line x1="${x0}" x2="${x12}" y1="${y2b}" y2="${y2b}" stroke="var(--line)"/>
+    ${ms.map((k, i) => { const a = va[i], b = vb[i], cx = x0 + i * bw2; return (b != null ? `<rect x="${cx + bw2 * .18}" y="${y2(b)}" width="${bw2 * .3}" height="${y2b - y2(b)}" fill="var(--mute)" opacity=".45"><title>${mn(anoAnt + '-' + k)}: ${b} matriculados</title></rect>` : '') + (a != null ? `<rect x="${cx + bw2 * .52}" y="${y2(a)}" width="${bw2 * .3}" height="${y2b - y2(a)}" fill="#0E8A5F"><title>${mn(ano + '-' + k)}: ${a} matriculados</title></rect><text x="${cx + bw2 * .67}" y="${y2(a) - 4}" text-anchor="middle" font-size="10" fill="var(--soft)">${a}</text>` : '') + `<text x="${cx + bw2 / 2}" y="${y2b + 16}" text-anchor="middle" font-size="11" fill="var(--mute)">${mn(ano + '-' + k).slice(0, 3)}</text>`; }).join('')}
+  </svg><div style="display:flex;gap:14px;font-size:12px;color:var(--soft);margin-top:6px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--mute);opacity:.45;margin-right:5px"></i>${anoAnt}</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#0E8A5F;margin-right:5px"></i>${ano}</span></div>`;
+
+  // tabela por pessoa (ano escolhido)
+  const cr = porPessoa(ano, 'criou'), at = porPessoa(ano, 'atende'), mt = porPessoa(ano, 'matr');
+  const nm = Math.max(1, doAno(ano).length);
+  const linhas = ordem.filter(k => cr[k] || at[k] || mt[k]).map(k => `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${SEC_COR[k]};margin-right:7px"></i><b>${k}</b></td><td>${cr[k] || 0}</td><td>${at[k] || 0}</td><td>${mt[k] || 0}</td><td>${at[k] ? pc(mt[k] || 0, at[k]) + '%' : '—'}</td><td>${((cr[k] || 0) / nm).toFixed(1).replace('.', ',')}</td></tr>`).join('');
+  const mot = R.motivos && R.motivos[ano] ? Object.entries(R.motivos[ano]).sort((a, b) => b[1] - a[1]) : [];
+  const semDonoLista = meses.slice(-6).reverse().map(m => `<tr><td>${mn(m)}</td><td>${R.meses[m].leads}</td><td>${R.meses[m].semDono}</td><td>${pc(R.meses[m].semDono, R.meses[m].leads)}%</td></tr>`).join('');
+
+  M().innerHTML = header('Retorno da Secretaria', `Leads e matrículas do Emusys · só para a diretoria · atualizado em ${esc((R.gerado || '').slice(0, 16).replace('T', ' às '))}`, sel) +
+    `<div class="g kp kp6" style="margin-bottom:16px">
+      ${kpi('Custo anual estimado', SEC.custoAnual ? brl(SEC.custoAnual) : '—', SEC.custoAnual ? 'Secretaria · ' + esc(SEC.nota || 'estimativa') : 'informe SEC_CUSTO_ANUAL no Apps Script', '#64748B')}
+      ${kpi('Ponto de equilíbrio', equilibrio ? equilibrio + ' alunos/ano' : '—', SEC.ltv ? 'custo ÷ valor de vida do aluno (' + brl(SEC.ltv) + ')' : 'informe SEC_LTV no Apps Script', '#3B3F8F')}
+      ${kpi('Leads em ' + ano, leadsA, (leadsB ? (leadsA >= leadsB ? '+' : '') + pc(leadsA - leadsB, leadsB) + '% sobre ' + anoAnt + ' (' + leadsB + ')' : '—'), '#7C5CFF')}
+      ${kpi('Matriculados via leads', matA, (ganho >= 0 ? '+' : '') + ganho + ' sobre ' + anoAnt + ' (' + matB + ')', '#0E8A5F')}
+      ${kpi('Leads da Ana (IA)', pc(anaA, leadsA) + '%', anaA + ' leads entraram pela Ana em ' + ano, '#0891B2')}
+      ${kpi('Leads sem atendente', pc(semDono3, leads3) + '%', semDono3 + ' de ' + leads3 + ' nos últimos 3 meses', semDono3 / Math.max(1, leads3) > .3 ? '#C0262D' : '#D97706')}
+    </div>
+    <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>A Secretaria se paga?</h2></div><div class="pn-b">
+      <div style="display:flex;gap:28px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:260px">${[['Matriculados a mais que ' + anoAnt, Math.max(0, ganho), '#0E8A5F'], ['Ponto de equilíbrio', equilibrio, '#64748B']].map(([l, v, c]) => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft)"><span>${l}</span><b style="color:var(--ink)">${v}</b></div><div style="height:12px;background:var(--line2);border-radius:6px;overflow:hidden"><div style="height:100%;width:${Math.min(100, 100 * v / Math.max(equilibrio, ganho, 1))}%;background:${c};border-radius:6px"></div></div></div>`).join('')}</div>
+        <div style="flex:1.3;min-width:280px;font-size:13px;color:var(--soft);line-height:1.55">${!equilibrio ? 'Informe o custo anual e o LTV nas Propriedades do script para calcular.' : ganho >= equilibrio ? `<b style="color:var(--ok)">Sim, com folga.</b> Em ${ano}, ${ganho} leads a mais que em ${anoAnt} chegaram a matrícula; a Secretaria precisa de ${equilibrio} por ano para se pagar.` : `<b style="color:var(--warn)">Ainda não, pelo critério de matrículas.</b> Em ${ano}, ${ganho} matriculados a mais que em ${anoAnt}; o ponto de equilíbrio é ${equilibrio}.`} Nem todo o ganho é só delas: a Ana, o marketing e os eventos também trazem alunos. Retenção e o tempo liberado da direção não entram nesta conta.</div>
+      </div></div></div>
+    <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Leads por mês, por quem registrou no Emusys</h2><div class="r" style="font-size:12px;color:var(--mute)">últimos 24 meses</div></div><div class="pn-b">${g1}</div></div>
+    <div class="g c11" style="margin-bottom:16px">
+      <div class="pn"><div class="pn-h"><h2>Leads que viraram matrícula · ${anoAnt} × ${ano}</h2></div><div class="pn-b">${g2}</div></div>
+      <div class="pn"><div class="pn-h"><h2>Por pessoa · ${ano}</h2></div><div class="scroll"><table class="tb"><tr><th>Quem</th><th>Registrou</th><th>Atendeu</th><th>Matriculados</th><th>Conversão</th><th>Por mês</th></tr>${linhas}</table></div>
+      <div class="pn-b" style="font-size:12px;color:var(--mute)">Matriculados = leads no estágio "Matriculados", atribuídos a quem atendeu (ou a quem registrou, se não houver atendente). Conversão = matriculados ÷ atendidos.</div></div>
+    </div>
+    <div class="g c11">
+      <div class="pn"><div class="pn-h"><h2>Leads sem atendente</h2><div class="r" style="font-size:12px;color:var(--mute)">ficaram sem dono no Emusys</div></div><div class="scroll"><table class="tb"><tr><th>Mês</th><th>Leads</th><th>Sem atendente</th><th>%</th></tr>${semDonoLista}</table></div></div>
+      <div class="pn"><div class="pn-h"><h2>Por que os leads foram arquivados · ${ano}</h2></div><div class="pn-b">${mot.length ? barras(Object.fromEntries(mot), () => '#D97706') : '<span style="color:var(--mute)">Nenhum arquivamento com motivo neste ano.</span>'}</div></div>
+    </div>
+    <div class="pn" style="margin-top:16px"><div class="pn-b" style="font-size:12px;color:var(--mute);line-height:1.6"><b style="color:var(--soft)">Premissas:</b> custo anual de ${SEC.custoAnual ? brl(SEC.custoAnual) : '(não informado)'}${SEC.nota ? ' (' + esc(SEC.nota) + ')' : ''}. Valor de vida do aluno de ${SEC.ltv ? brl(SEC.ltv) : '(não informado)'}. Entrada da Secretaria: ${esc(SEC.entrada || '(não informada)')}. Lead criado sem usuário no Emusys = Ana (IA)/integração. Matrícula, cadastro e cobrança não registram quem fez na API do Emusys, por isso não entram por pessoa.</div></div>`;
+  const s = $('#secAno'); if (s) s.onchange = () => { S.secAno = s.value; secretaria(); };
+}
