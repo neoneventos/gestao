@@ -138,4 +138,4 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 ## Retorno da Secretaria (Gestão administrativa › Retorno da Secretaria)
 - Só aparece para o perfil Administrador (diretoria). Os outros perfis não veem nem o menu.
 - Mostra leads e matrículas do Emusys por mês e por quem registrou (cada pessoa da Secretaria, a Ana/IA e a direção), leads sem atendente, motivos de arquivamento e se a Secretaria se paga pelo ponto de equilíbrio.
-- Atualiza sozinho a cada 2 horas.
+- Atualiza sozinho uma vez por dia, por volta das 6h da manhã.
