@@ -14,3 +14,9 @@
 html.embutido #dash-root{padding:0}
 html.embutido body{background:transparent}
 @media (max-width:520px){#dash-root{padding:12px}}
+/* listas fáceis de seguir com os olhos (mesmo padrão do Gestão Neon) */
+.nx-table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--color-fg) 3%,transparent)}
+.nx-table tbody tr:hover td{background:color-mix(in srgb,#4F46E5 10%,transparent)}
+.nx-table tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 #4F46E5}
+.nx-ev tbody tr.sel td{background:color-mix(in srgb,var(--nav) 14%,transparent)}
+@media (prefers-color-scheme: dark){.nx-table tbody tr:nth-child(even) td{background:color-mix(in srgb,#fff 4%,transparent)}.nx-table tbody tr:hover td{background:color-mix(in srgb,#818CF8 18%,transparent)}}
