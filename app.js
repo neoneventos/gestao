@@ -125,6 +125,20 @@ function side() {
   $('#crumb').innerHTML = `Neon Gestão › <b>${n[S.page]}</b>`;
 }
 const M = () => $('#main');
+// Colunas só de números (R$, %, notas, contagens) ficam alinhadas à direita, em todas as listas.
+const NUM_RE = /^(R\$\s?)?[−-]?\d[\d.,]*\s?%?$/, VAZIO_RE = /^(—|-|–)?$/;
+function alinharNumeros(raiz) {
+  (raiz || document).querySelectorAll('table.tb:not([data-al])').forEach(tb => {
+    tb.setAttribute('data-al', '1'); const linhas = [...tb.rows]; if (linhas.length < 2) return;
+    const nc = Math.max(...linhas.map(r => r.cells.length));
+    for (let c = 1; c < nc; c++) {
+      const cel = linhas.slice(1).map(r => r.cells[c]).filter(Boolean); if (!cel.length || cel.some(td => td.colSpan > 1)) continue;
+      const tx = cel.map(td => td.textContent.trim());
+      if (tx.some(t => NUM_RE.test(t)) && tx.every(t => NUM_RE.test(t) || VAZIO_RE.test(t))) { cel.forEach(td => td.classList.add('num')); const th = linhas[0].cells[c]; if (th && th.tagName === 'TH') th.classList.add('num'); }
+    }
+  });
+}
+new MutationObserver(() => alinharNumeros()).observe(document.documentElement, { childList: true, subtree: true });
 const header = (t, sub, act) => `<div class="ph"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="act">${act || ''}</div></div>`;
 const carregando = () => { if (S._auto) return; M().innerHTML = '<div class="empty" style="padding:60px">Carregando…</div>'; };
 function render() {

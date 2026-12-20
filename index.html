@@ -80,6 +80,14 @@ table.tb th{text-align:left;font-size:11.5px;color:var(--mute);font-weight:600;t
 table.tb td{padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
 table.tb tr.cl{cursor:pointer}
 table.tb tr.cl:hover td{background:var(--hover)}
+/* listas fáceis de seguir com os olhos: zebra suave, linha acesa ao passar o mouse, números alinhados */
+table.tb{font-variant-numeric:tabular-nums}
+table.tb tr:nth-child(odd):not(:first-child) td{background:color-mix(in srgb,var(--ink) 2.6%,var(--panel))}
+table.tb tr:not(:first-child):hover td{background:color-mix(in srgb,#4F46E5 9%,var(--panel))}
+table.tb tr:not(:first-child):hover td:first-child{box-shadow:inset 3px 0 0 #4F46E5}
+html.dark table.tb tr:nth-child(odd):not(:first-child) td{background:color-mix(in srgb,#fff 3.5%,var(--panel))}
+html.dark table.tb tr:not(:first-child):hover td{background:color-mix(in srgb,#818CF8 16%,var(--panel))}
+table.tb th.num,table.tb td.num{text-align:right}
 table.tb tr.flag td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
 .scroll{overflow-x:auto}
 .pill{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--chip);color:var(--soft)}
