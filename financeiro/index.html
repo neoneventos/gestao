@@ -153,17 +153,23 @@
 </div>
 </div>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embutido");</script>
+<style>html:not(.liberado) body{visibility:hidden}</style>
 <script src="../firebase-config.js"></script>
 <script type="module">
 // Lê os lançamentos do Firebase usando o login do Gestão Neon (mesmo endereço, mesma sessão).
 import * as F from '../fb.js';
 const app = F.initializeApp(window.FIREBASE_CONFIG), auth = F.getAuth(app), db = F.getFirestore(app);
-const pronto = new Promise(ok => { const u = F.onAuthStateChanged(auth, user => { u(); ok(user); }); });
+const pronto = new Promise(ok => { let u = null; u = F.onAuthStateChanged(auth, user => { if (typeof u === 'function') u(); ok(user); }); });
+// Sem login ou sem permissão de Financeiro: nada aparece, vai direto para a tela de login do sistema.
+const paraLogin = () => { const alvo = '../?volta=financeiro'; try { if (window.self !== window.top) { window.top.location.replace(new URL(alvo, location.href).href); return; } } catch (e) { } location.replace(alvo); };
 window.lerFinanceiroNeon = async () => {
   const user = await pronto;
-  if (!user) throw new Error('Entre no Gestão Neon para ver o financeiro.');
-  const d = await F.getDoc(F.doc(db, 'financeiro', 'planilha_eventos'));
-  if (!d.exists()) throw new Error('A planilha financeira ainda não foi lida pelo sistema.');
+  if (!user) { paraLogin(); return new Promise(() => {}); }
+  let d;
+  try { d = await F.getDoc(F.doc(db, 'financeiro', 'planilha_eventos')); }
+  catch (e) { location.replace('../'); return new Promise(() => {}); }
+  if (!d.exists()) { document.documentElement.classList.add('liberado'); throw new Error('A planilha financeira ainda não foi lida pelo sistema.'); }
+  document.documentElement.classList.add('liberado');
   const o = d.data(); return { gerado_em: o.gerado_em, rows: JSON.parse(o.json || '[]') };
 };
 window.dispatchEvent(new Event('financeiro-pronto'));

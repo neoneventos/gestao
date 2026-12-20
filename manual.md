@@ -19,7 +19,7 @@ Sistema próprio da Neon Escola de Música (São Bernardo do Campo) para a gest�
 
 ## Navegação
 - Ao explicar um caminho, use sempre o caminho completo como aparece na tela: grupo do menu › item do menu › aba. Exemplo: Gestão de eventos › Eventos › aba Lixeira.
-- O menu lateral tem três grupos: Gestão de eventos (Eventos, Tarefas, Cronograma, Inscrições, Financeiro), Gestão administrativa (Painel, Alunos e turmas, Retenção 2026) e Sistema (Registro de ações, Configurações). Itens "em breve" ainda não existem.
+- O menu lateral tem três grupos: Gestão de eventos (Painel, Eventos, Tarefas, Cronograma, Inscrições, Painel financeiro), Gestão administrativa (Painel, Alunos e turmas, Retenção 2026) e Sistema (Registro de ações, Configurações). Itens "em breve" ainda não existem.
 - Menu recolhível: no rodapé do menu, "« Recolher menu" deixa só os ícones; "»" abre de novo. Passando o mouse num ícone aparece o nome. A escolha fica salva no navegador.
 - Voltar: clicar com o botão esquerdo e o direito do mouse ao mesmo tempo volta para a tela anterior (como no Emusys). Se houver uma ficha lateral aberta, o primeiro gesto fecha a ficha. O botão voltar do navegador também funciona.
 - Tema claro ou escuro: botão de lua no topo.
@@ -91,11 +91,11 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 - Nada é apagado de verdade: o item vai para a Lixeira, com quem excluiu e quando, e volta com "Restaurar". Um evento restaurado volta com as tarefas dele.
 - Edições comuns (mudar data, local, situação) não têm botão de desfazer; o Registro de ações mostra o valor antigo e o novo para refazer à mão.
 
-## Financeiro (Gestão de eventos › Financeiro)
+## Painel financeiro (Gestão de eventos › Painel financeiro)
 - Mostra o painel financeiro dos eventos, alimentado pela planilha "Controle Financeiro Eventos 2026" no OneDrive. Atualiza sozinho a cada 10 minutos. Pontos de atenção da planilha aparecem no próprio painel.
 - "Abrir em tela cheia" abre o painel numa aba nova.
 - Só aparece para quem tem Ver ou Editar em Financeiro.
-- Os números ficam protegidos: só abrem com login no Gestão Neon e permissão de Financeiro, inclusive na tela cheia. Se aparecer "Entre no Gestão Neon", é só fazer login no sistema e recarregar.
+- Os números ficam protegidos: só abrem com login no Gestão Neon e permissão de Financeiro, inclusive na tela cheia. Quem abre o link da tela cheia sem estar logado cai direto na tela de login e, depois de entrar, volta para o painel. O painel só mostra os números; o controle financeiro em si continua sendo feito na planilha.
 
 ## Painéis (um em cada grupo do menu)
 - Existem dois painéis: Gestão de eventos › Painel (painel de eventos) e Gestão administrativa › Painel (painel administrativo). Depois do login, o sistema abre no último painel que você usou.
