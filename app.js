@@ -116,7 +116,7 @@ function montarShell() {
   const PROX = { light: 'escuro', dark: 'Neon', neon: 'claro' };
   const temaAtual = () => document.documentElement.classList.contains('neon') ? 'neon' : document.documentElement.classList.contains('dark') ? 'dark' : 'light';
   const iconeTema = () => { const t = temaAtual(); $('#theme').innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ICT[t]}</svg>`; $('#theme').title = 'Mudar para o modo ' + PROX[t]; };
-  $('#theme').onclick = () => { const t = TEMAS[(TEMAS.indexOf(temaAtual()) + 1) % 3]; aplicarTema(t); try { localStorage.setItem('neon-gestao-tema', t); } catch (e) { } iconeTema(); };
+  $('#theme').onclick = () => { const t = TEMAS[(TEMAS.indexOf(temaAtual()) + 1) % 3]; aplicarTema(t); try { localStorage.setItem('neon-gestao-tema', t); } catch (e) { } iconeTema(); const fr = $('#finFrame'); if (fr && fr.contentWindow) fr.contentWindow.postMessage('tema', location.origin); };
   iconeTema();
   $('#sair').onclick = () => { (S._ouvEv || []).concat([S._ouvAudit]).forEach(u => { try { if (u) u(); } catch (e) { } }); S._ouvEv = null; S._ouvAudit = null; F.signOut(auth); };
   $('#scrim').onclick = fecharGaveta;

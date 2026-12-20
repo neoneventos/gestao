@@ -9,7 +9,7 @@
 .nx-kpi .v{font-family:'Nunito Neon',system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:600;font-size:23px;letter-spacing:-.01em;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1}
 /* Gestão Neon: mesmo fundo do sistema, usa a largura toda e, dentro do sistema, sem margem própria */
 :root{--color-bg:#F3F4F8}
-@media (prefers-color-scheme: dark){:root{--color-bg:#0B0D1C}}
+html.dark{--color-bg:#0B0D1C}
 #dash-root{max-width:none;padding:28px}
 html.embutido #dash-root{padding:0}
 html.embutido body{background:transparent}
@@ -19,4 +19,20 @@ html.embutido body{background:transparent}
 .nx-table tbody tr:hover td{background:color-mix(in srgb,#4F46E5 10%,transparent)}
 .nx-table tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 #4F46E5}
 .nx-ev tbody tr.sel td{background:color-mix(in srgb,var(--nav) 14%,transparent)}
-@media (prefers-color-scheme: dark){.nx-table tbody tr:nth-child(even) td{background:color-mix(in srgb,#fff 4%,transparent)}.nx-table tbody tr:hover td{background:color-mix(in srgb,#818CF8 18%,transparent)}}
+html.dark .nx-table tbody tr:nth-child(even) td{background:color-mix(in srgb,#fff 4%,transparent)}html.dark .nx-table tbody tr:hover td{background:color-mix(in srgb,#818CF8 18%,transparent)}
+html.dark{color-scheme:dark}
+/* ===== Modo Neon (acompanha o botão de tema do Gestão Neon) ===== */
+html.neon{--color-bg:#090A2C;--color-panel:#12124A;--color-bg-subtle:rgba(255,255,255,.04);--color-fg:#F1EEFF;--color-fg-muted:#B4AEDB;--color-border:rgba(140,150,255,.22);--color-border-line:rgba(140,150,255,.14)}
+html.neon body{background:radial-gradient(1100px 620px at 0% 0%,rgba(43,75,255,.26),transparent 62%),radial-gradient(1000px 640px at 100% 100%,rgba(155,77,255,.24),transparent 62%),radial-gradient(rgba(190,180,255,.05) 1px,transparent 1.2px) 0 0/24px 24px,linear-gradient(160deg,#0B0F3A 0%,#090A2C 45%,#130C3C 100%);background-attachment:fixed}
+html.neon.embutido body{background:transparent}
+html.neon .nx-card{background:radial-gradient(120% 90% at 0% 0%,rgba(70,95,255,.16),transparent 60%),radial-gradient(90% 80% at 100% 100%,rgba(165,85,255,.14),transparent 60%),linear-gradient(180deg,rgba(28,32,104,.60),rgba(16,15,60,.78));border-color:rgba(140,150,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 34px rgba(0,0,0,.35)}
+html.neon .nx-kpi{background:radial-gradient(110% 120% at 100% 100%,color-mix(in srgb,var(--c) 30%,transparent),transparent 62%),linear-gradient(180deg,rgba(26,30,100,.62),rgba(14,13,54,.80));border-color:rgba(140,150,255,.20)}
+html.neon .nx-kpi::before,html.neon .nx-card::before{height:2px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 60%,#fff) 12%,#fff 50%,color-mix(in srgb,var(--c) 60%,#fff) 88%,transparent);box-shadow:0 0 6px var(--c),0 0 16px var(--c)}
+html.neon .nx-kpi::after,html.neon .nx-card::after{content:"";position:absolute;left:0;right:0;top:0;height:56px;pointer-events:none;border-radius:var(--cds-radius) var(--cds-radius) 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 18%,transparent),transparent)}
+html.neon .nx-kpi .v{font-weight:300;color:color-mix(in srgb,var(--c) 30%,#fff);text-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}
+html.neon .nx-kpi h3{text-transform:uppercase;letter-spacing:.12em;font-size:10.5px;font-weight:600;color:color-mix(in srgb,var(--c) 40%,#C9C6F5)}
+html.neon .nx-kpi>*,html.neon .nx-card>*{position:relative;z-index:1}
+html.neon .nx-table tbody tr:nth-child(even) td{background:rgba(255,255,255,.025)}
+html.neon .nx-table tbody tr:hover td{background:rgba(34,211,238,.10)}
+html.neon .nx-table tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 #22D3EE}
+html.neon select{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(150,128,255,.35)}html.neon option{background:#0E0C2A;color:#F1EEFF}

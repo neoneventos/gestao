@@ -153,6 +153,8 @@
 </div>
 </div>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embutido");</script>
+<script>/* mesmo tema escolhido no Gestão Neon (claro, escuro ou Neon); muda junto quando alguém troca no botão */
+(function(){function ap(){var t='light';try{t=localStorage.getItem('neon-gestao-tema')||'light';}catch(e){}var r=document.documentElement;r.classList.toggle('dark',t!=='light');r.classList.toggle('neon',t==='neon');}ap();window.addEventListener('storage',function(e){if(e.key==='neon-gestao-tema')ap();});window.addEventListener('message',function(e){if(e.origin===location.origin&&e.data==='tema')ap();});})();</script>
 <style>html:not(.liberado) body{visibility:hidden}</style>
 <script src="../firebase-config.js"></script>
 <script type="module">
