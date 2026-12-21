@@ -139,3 +139,4 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 - Só aparece para o perfil Administrador (diretoria). Os outros perfis não veem nem o menu.
 - Mostra leads e matrículas do Emusys por mês e por quem registrou (cada pessoa da Secretaria, a Ana/IA e a direção), leads sem atendente, motivos de arquivamento e se a Secretaria se paga pelo ponto de equilíbrio.
 - Atualiza sozinho uma vez por dia, por volta das 6h da manhã.
+- O valor de vida do aluno (LTV) é calculado do Emusys todo dia: ticket médio × permanência dos últimos 12 meses, com base nas faturas pagas e nas matrículas. Também mostra a receita recebida por mês.

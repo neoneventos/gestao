@@ -38,6 +38,8 @@ function lerSecretaria() {
   var MM = {};
   mats.forEach(function (x) { var m = mes2_(x.data_matricula); if (m === '?') return; MM[m] = MM[m] || { novas: 0, ativasHoje: 0 }; MM[m].novas++; if (x.status === 'ativa') MM[m].ativasHoje++; });
 
+  var ltvAuto = null;
+  try { ltvAuto = calcularLtv_(mats); } catch (e) { Logger.log('LTV automático não calculado nesta rodada: ' + e.message); }
   // Premissas ficam nas Propriedades do script (nunca no código, que é público):
   // SEC_CUSTO_ANUAL (ex.: 58800), SEC_LTV (ex.: 3485), SEC_ENTRADA (ex.: 2026-01), SEC_EQUIPE (nomes da Secretaria, separados por vírgula),
   // SEC_DIRECAO (nomes da direção, separados por vírgula), SEC_NOTA (texto curto com a base do custo).
@@ -45,13 +47,14 @@ function lerSecretaria() {
   var premissas = { custoAnual: Number(P.getProperty('SEC_CUSTO_ANUAL') || 0), ltv: Number(P.getProperty('SEC_LTV') || 0), entrada: P.getProperty('SEC_ENTRADA') || '',
     equipe: (P.getProperty('SEC_EQUIPE') || '').split(',').map(function (x) { return x.trim(); }).filter(String),
     direcao: (P.getProperty('SEC_DIRECAO') || '').split(',').map(function (x) { return x.trim(); }).filter(String), nota: P.getProperty('SEC_NOTA') || '' };
-  var resumo = { premissas: premissas, gerado: Utilities.formatDate(new Date(), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm") + '-03:00', totalLeads: leads.length, totalMatriculas: mats.length,
+  var resumo = { premissas: premissas, ltvAuto: ltvAuto, gerado: Utilities.formatDate(new Date(), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm") + '-03:00', totalLeads: leads.length, totalMatriculas: mats.length,
     ana: SEC_ANA, meses: M, matriculas: MM, motivos: motivos, pessoas: Object.keys(pessoas), estagios: Object.keys(estagiosTodos), usuarios: us.map(function (u) { return u.nome; }) };
   var json = JSON.stringify(resumo);
   fsCommit_([
     { update: { name: docNome_('secretaria', 'resumo'), fields: campos_fs_({ em: new Date(), json: json }) } },
     { update: { name: docNome_('secretaria', 'status'), fields: campos_fs_({ lidaEm: new Date(), leads: leads.length, matriculas: mats.length, segundos: Math.round((Date.now() - t0) / 1000) }) } }
   ]);
+  if (ltvAuto) Logger.log('LTV automático: R$ ' + ltvAuto.valor + ' (ticket R$ ' + ltvAuto.ticket + ' × ' + ltvAuto.permanencia + ' meses; churn ' + ltvAuto.churnPct + '% ao mês). LTV real dos que saíram: R$ ' + ltvAuto.ltvReal + ' (' + ltvAuto.saidas + ' alunos, ' + ltvAuto.permReal + ' meses em média). Faturas lidas: ' + ltvAuto.faturas + '.');
   Logger.log('Retorno da Secretaria atualizado: ' + leads.length + ' leads, ' + mats.length + ' matrículas, ' + Object.keys(M).length + ' meses (' + json.length + ' bytes).');
 }
 
@@ -59,4 +62,51 @@ function instalarAgendamentoSecretaria() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'lerSecretaria') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('lerSecretaria').timeBased().everyDays(1).atHour(6).inTimezone('America/Sao_Paulo').create();
   Logger.log('Agendamento criado: Retorno da Secretaria uma vez por dia, por volta das 6h.');
+}
+
+/**
+ * LTV direto do Emusys (faturas pagas × matrículas), nos últimos 12 meses completos.
+ * - Ticket médio = receita paga no mês ÷ alunos que pagaram no mês (média dos 12 meses).
+ * - Churn mensal = alunos que saíram no mês ÷ alunos que pagaram no mês. Saída = aluno sem matrícula ativa, no mês do último pagamento.
+ * - Permanência = 1 ÷ churn. LTV = ticket × permanência (mesma fórmula das Métricas Financeiras).
+ * - LTV real = média do total pago por quem saiu nos 12 meses (para conferir).
+ * Só valores somados; nenhum nome sai daqui.
+ */
+function calcularLtv_(mats) {
+  var alunoDaMat = {}, ativo = {};
+  mats.forEach(function (x) { var a = (x.aluno && x.aluno.id) ? 'a' + x.aluno.id : (x.responsavel && x.responsavel.id ? 'r' + x.responsavel.id : 'm' + x.id); alunoDaMat[x.id] = a; if (x.status === 'ativa' || x.status === 'trancada' || x.trancamento_ativo) ativo[a] = true; });
+  var fat = [], cursor = null, completo = false;
+  for (var pag = 0; pag < 260; pag++) {
+    var pr = { limite: 50 }; if (cursor) pr.cursor = cursor;
+    var r = getDesc_('faturas', pr);
+    if (r.code !== 200 || !r.json) throw new Error('faturas HTTP ' + r.code);
+    fat = fat.concat(lista_(r.json));
+    if (!r.json.paginacao || !r.json.paginacao.tem_mais) { completo = true; break; }
+    cursor = r.json.paginacao.proximo_cursor; Utilities.sleep(350);
+  }
+  if (!completo) throw new Error('faturas incompletas (' + fat.length + ')');
+  var receita = {}, pagantes = {}, porAluno = {};
+  fat.forEach(function (f) {
+    if (f.status !== 'paga' || !f.data_pagamento) return;
+    var m = mes2_(f.data_pagamento); if (m === '?') return;
+    var v = Number(f.valor_pago || 0), a = alunoDaMat[f.matricula_id] || 'm' + f.matricula_id;
+    receita[m] = (receita[m] || 0) + v; pagantes[m] = pagantes[m] || {}; pagantes[m][a] = 1;
+    var p = porAluno[a] = porAluno[a] || { total: 0, ini: m, fim: m }; p.total += v; if (m < p.ini) p.ini = m; if (m > p.fim) p.fim = m;
+  });
+  var hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM'), meses = [];
+  var d = new Date(); d.setDate(1);
+  for (var i = 0; i < 12; i++) { d.setMonth(d.getMonth() - 1); meses.push(Utilities.formatDate(d, 'America/Sao_Paulo', 'yyyy-MM')); }
+  var rec12 = 0, pag12 = 0, saidasMes = {};
+  meses.forEach(function (m) { rec12 += receita[m] || 0; pag12 += Object.keys(pagantes[m] || {}).length; });
+  var saidas = Object.keys(porAluno).filter(function (a) { var p = porAluno[a]; return !ativo[a] && meses.indexOf(p.fim) >= 0; });
+  saidas.forEach(function (a) { var m = porAluno[a].fim; saidasMes[m] = (saidasMes[m] || 0) + 1; });
+  if (!pag12 || !saidas.length) throw new Error('dados insuficientes');
+  var ticket = rec12 / pag12, churn = saidas.length / pag12, perm = 1 / churn;
+  var mesesEntre = function (a, b) { return (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5) - +a.slice(5)) + 1; };
+  var ltvReal = saidas.reduce(function (t, a) { return t + porAluno[a].total; }, 0) / saidas.length;
+  var permReal = saidas.reduce(function (t, a) { return t + mesesEntre(porAluno[a].ini, porAluno[a].fim); }, 0) / saidas.length;
+  var r2 = function (x) { return Math.round(x * 100) / 100; }, rm = {};
+  Object.keys(receita).sort().forEach(function (m) { rm[m] = { receita: Math.round(receita[m]), alunos: Object.keys(pagantes[m]).length }; });
+  return { valor: Math.round(ticket * perm), ticket: r2(ticket), permanencia: r2(perm), churnPct: r2(churn * 100), ltvReal: Math.round(ltvReal), permReal: r2(permReal),
+    saidas: saidas.length, faturas: fat.length, periodo: meses[11] + ' a ' + meses[0], mesAtual: hoje, receitaMes: rm, saidasMes: saidasMes };
 }
