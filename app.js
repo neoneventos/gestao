@@ -1155,6 +1155,7 @@ async function secretaria() {
         <div style="flex:1.3;min-width:280px;font-size:13px;color:var(--soft);line-height:1.55">${!equilibrio ? 'Informe o custo anual e o LTV nas Propriedades do script para calcular.' : ganho >= equilibrio ? `<b style="color:var(--ok)">${ganho >= equilibrio * 1.25 ? 'Sim, com folga.' : 'Sim, com pouca folga.'}</b> Em ${ano}, ${ganho} leads a mais que em ${anoAnt} chegaram a matrícula; a Secretaria precisa de ${equilibrio} por ano para se pagar${SEC.margem ? ', contando só o que sobra depois do professor' : ''}.` : `<b style="color:var(--warn)">Ainda não, pelo critério de matrículas.</b> Em ${ano}, ${ganho} matriculados a mais que em ${anoAnt}; o ponto de equilíbrio é ${equilibrio}.`} Nem todo o ganho é só delas: a Ana, o marketing e os eventos também trazem alunos. Retenção e o tempo liberado da direção não entram nesta conta.</div>
       </div></div></div>
     ${secGeracao(R, ano, doAno, porPessoa, mn)}
+    ${secHoras(R, ano)}
     <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Leads por mês, por quem registrou no Emusys</h2><div class="r" style="font-size:12px;color:var(--mute)">últimos 24 meses</div></div><div class="pn-b">${g1}</div></div>
     <div class="g c11" style="margin-bottom:16px">
       <div class="pn"><div class="pn-h"><h2>Leads que viraram matrícula · ${anoAnt} × ${ano}</h2></div><div class="pn-b">${g2}</div></div>
@@ -1184,6 +1185,45 @@ function secReceita(rm, mn) {
 
 // Quanto cada pessoa da Secretaria gera: matrículas que ela fechou × valor de vida do aluno × margem (o que sobra depois do professor),
 // comparado ao custo mensal dela. Mesma lógica que a direção usa para professores (gera × recebe).
+function secTurnos(txt) {
+  const faixa = t => { const o = []; String(t).split(',').forEach(p => { const [a, b] = p.split('-').map(Number); for (let i = a; i <= (isNaN(b) ? a : b); i++) o.push(i); }); return o; };
+  return String(txt || '').split(';').map(x => x.trim()).filter(Boolean).map(x => {
+    const [nome, dias, horas] = x.split(':'); const [h0, h1] = String(horas || '').split('-').map(Number);
+    return { nome: (nome || '').trim(), dias: faixa(dias || ''), h0, h1 };
+  }).filter(t => t.nome && t.dias.length && !isNaN(t.h0) && !isNaN(t.h1));
+}
+
+function secHoras(R, ano) {
+  const H = (R.horas || {})[ano];
+  if (!H || !H.total) return `<div class="pn" style="margin-bottom:16px"><div class="pn-b" style="font-size:13px;color:var(--mute)">O mapa de chegada dos leads aparece depois que o lerSecretaria rodar com a versão nova.</div></div>`;
+  const T = secTurnos(R.turnos), PAL = ['#7C5CFF', '#0EA5A4', '#E0559A', '#D97706', '#3B82F6'];
+  const corT = T.map((t, i) => SEC_COR[t.nome.split(' ')[0]] || PAL[i % PAL.length]);
+  const turnoDe = (d, h) => T.findIndex(t => t.dias.includes(d) && h >= t.h0 && h < t.h1);
+  const DIAS = [[1, 'Seg'], [2, 'Ter'], [3, 'Qua'], [4, 'Qui'], [5, 'Sex'], [6, 'Sáb'], [0, 'Dom']];
+  const max = Math.max(1, ...H.total), tot = H.total.reduce((a, b) => a + b, 0);
+  // resumo por turno e fora do expediente
+  const grupos = T.map((t, i) => ({ nome: t.nome, cor: corT[i], n: 0, sd: 0, ana: 0, desc: `${t.dias.length === 5 && t.dias[0] === 1 ? 'seg a sex' : t.dias.map(d => DIAS.find(x => x[0] === d)[1].toLowerCase()).join(', ')}, ${t.h0}h–${t.h1}h` }));
+  const fora = { noite: { nome: 'Dia útil, fora do horário', n: 0, sd: 0, ana: 0 }, sab: { nome: 'Sábado, fora do horário', n: 0, sd: 0, ana: 0 }, dom: { nome: 'Domingo', n: 0, sd: 0, ana: 0 } };
+  for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) {
+    const ix = d * 24 + h, v = H.total[ix]; if (!v) continue;
+    const ti = turnoDe(d, h), g = ti >= 0 ? grupos[ti] : (d === 0 ? fora.dom : d === 6 ? fora.sab : fora.noite);
+    g.n += v; g.sd += (H.semDono || [])[ix] || 0; g.ana += (H.ana || [])[ix] || 0;
+  }
+  const foraTot = fora.noite.n + fora.sab.n + fora.dom.n, pc = (a, b) => b ? Math.round(100 * a / b) : 0;
+  // mapa
+  const cel = (d, h) => {
+    const v = H.total[d * 24 + h], ti = T.length ? turnoDe(d, h) : -1, a = v ? .12 + .88 * v / max : 0;
+    return `<td title="${DIAS.find(x => x[0] === d)[1]} ${h}h: ${v} lead${v === 1 ? '' : 's'}${ti >= 0 ? ' · turno ' + esc(T[ti].nome) : T.length ? ' · fora do expediente' : ''}" style="padding:0;height:26px;min-width:22px;text-align:center;font-size:10.5px;color:${a > .55 ? '#fff' : 'var(--soft)'};background:${v ? `rgba(124,92,255,${a.toFixed(2)})` : 'transparent'};box-shadow:inset 0 -3px 0 ${ti >= 0 ? corT[ti] : 'transparent'};border:1px solid var(--line2)">${v || ''}</td>`;
+  };
+  const mapa = `<div class="scroll"><table style="border-collapse:collapse;width:100%"><tr><th></th>${Array.from({ length: 24 }, (_, h) => `<th style="font-size:10.5px;font-weight:500;color:var(--mute);padding:2px 0">${h}h</th>`).join('')}</tr>${DIAS.map(([d, n]) => `<tr><th style="font-size:12px;font-weight:500;color:var(--soft);text-align:right;padding-right:8px">${n}</th>${Array.from({ length: 24 }, (_, h) => cel(d, h)).join('')}</tr>`).join('')}</table></div>`;
+  const leg = T.length ? `<div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12px;color:var(--soft)">${grupos.map(g => `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:14px;height:3px;background:${g.cor};display:inline-block"></span>${esc(g.nome)} (${g.desc})</span>`).join('')}<span>sem traço = fora do expediente</span></div>` : '';
+  const linha = (g, cor) => `<tr><td>${cor ? `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${cor};margin-right:7px"></span>` : ''}${esc(g.nome)}${g.desc ? `<div style="font-size:11.5px;color:var(--mute)">${g.desc}</div>` : ''}</td><td>${g.n}</td><td>${pc(g.n, tot)}%</td><td>${pc(g.ana, g.n)}%</td><td>${pc(g.sd, g.n)}%</td></tr>`;
+  const tabela = T.length ? `<div class="scroll"><table class="tb"><tr><th>Quando chegou</th><th>Leads</th><th>% do ano</th><th>Pela Ana</th><th>Ficaram sem atendente</th></tr>${grupos.map(g => linha(g, g.cor)).join('')}${Object.values(fora).map(g => linha(g, '#94A3B8')).join('')}</table></div>
+    <div class="pn-b" style="font-size:13px;color:var(--soft);line-height:1.55"><b>${pc(foraTot, tot)}% dos leads de ${ano}</b> (${foraTot} de ${tot}) chegaram fora do expediente e esperaram, no mínimo, até o próximo turno abrir.</div>`
+    : `<div class="pn-b" style="font-size:13px;color:var(--mute)">Para separar por turno, informe a escala em SEC_TURNOS nas Propriedades do script (ex.: Juliana:1-5:9-16;Isabella:1-5:16-22;Sábado:6:9-15).</div>`;
+  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Quando os leads chegam · ${ano}</h2><div class="r" style="font-size:12px;color:var(--mute)">pelo horário de criação no Emusys · ${tot} leads</div></div><div class="pn-b">${mapa}${leg}</div>${tabela}</div>`;
+}
+
 function secGeracao(R, ano, doAno, porPessoa, mn) {
   const eq = (SEC.equipe || []).map(n => String(n).split(' ')[0]);
   if (!eq.length || !SEC.ltv || !SEC.custoPessoaMes || !SEC.margem) return `<div class="pn" style="margin-bottom:16px"><div class="pn-b" style="font-size:13px;color:var(--mute)">Para ver quanto cada uma gera, informe no Apps Script: SEC_CUSTO_PESSOA_MES, SEC_MARGEM e SEC_META_LUCRO_MES.</div></div>`;

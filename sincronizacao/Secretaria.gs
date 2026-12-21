@@ -14,7 +14,13 @@ function lerSecretaria() {
 
   var leads = paginar2_('leads', {}, 120);
   if (!leads.completo) throw new Error('Leitura dos leads incompleta (' + (leads.erro || 'limite de páginas') + '). Nada foi gravado.');
-  var M = {}, pessoas = {}, motivos = {}, estagiosTodos = {};
+  var M = {}, pessoas = {}, motivos = {}, estagiosTodos = {}, H = {}, horaFmt = {};
+  // Mapa de chegada: por ano, dia da semana (0=domingo) e hora. Só contagens.
+  function hora_(txt) {
+    var r = String(txt || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); if (!r) return null;
+    var d = new Date(+r[1], +r[2] - 1, +r[3]);
+    return { ano: r[1], dia: d.getDay(), h: +r[4] };
+  }
   function mes(m) { return M[m] = M[m] || { leads: 0, ana: 0, semDono: 0, matriculados: 0, arquivados: 0, abandonados: 0, criou: {}, atende: {}, matr: {}, estagio: {} }; }
   leads.forEach(function (l) {
     var m = mes2_(l.data_hora_criacao); if (m === '?') return;
@@ -23,6 +29,13 @@ function lerSecretaria() {
     var atend = l.nome_atendente || '';
     var est = (l.estagio_funil && l.estagio_funil.nome) || 'Sem estágio';
     o.leads++; if (criador === SEC_ANA) o.ana++; if (!atend) o.semDono++;
+    var hr = hora_(l.data_hora_criacao);
+    if (hr) {
+      var Ha = H[hr.ano] = H[hr.ano] || { total: [], ana: [], semDono: [] };
+      ['total', 'ana', 'semDono'].forEach(function (k) { if (!Ha[k].length) for (var i = 0; i < 168; i++) Ha[k].push(0); });
+      var ix = hr.dia * 24 + hr.h; Ha.total[ix]++; if (criador === SEC_ANA) Ha.ana[ix]++; if (!atend) Ha.semDono[ix]++;
+    }
+    horaFmt[String(l.data_hora_criacao || '').replace(/\d/g, '9')] = 1;
     o.criou[criador] = (o.criou[criador] || 0) + 1;
     if (atend) o.atende[atend] = (o.atende[atend] || 0) + 1;
     o.estagio[est] = (o.estagio[est] || 0) + 1; estagiosTodos[est] = 1;
@@ -44,15 +57,32 @@ function lerSecretaria() {
   // SEC_CUSTO_ANUAL (ex.: 58800), SEC_LTV (ex.: 3485), SEC_ENTRADA (ex.: 2026-01), SEC_EQUIPE (nomes da Secretaria, separados por vírgula),
   // SEC_DIRECAO (nomes da direção, separados por vírgula), SEC_NOTA (texto curto com a base do custo),
   // SEC_CUSTO_PESSOA_MES (custo mensal de cada uma), SEC_MARGEM (fração que sobra da mensalidade depois do professor, ex.: 0.65),
-  // SEC_META_LUCRO_MES (lucro mensal esperado de cada uma acima do custo), SEC_INICIO_ANA (mês em que a IA começou, ex.: 2025-11).
+  // SEC_META_LUCRO_MES (lucro mensal esperado de cada uma acima do custo), SEC_INICIO_ANA (mês em que a IA começou, ex.: 2025-11),
+  // SEC_TURNOS (escala, ex.: Juliana:1-5:9-16;Isabella:1-5:16-22;Sábado:6:9-15  → nome:dias(0=dom):horas).
   var P = PropertiesService.getScriptProperties();
   var premissas = { custoAnual: Number(P.getProperty('SEC_CUSTO_ANUAL') || 0), ltv: Number(P.getProperty('SEC_LTV') || 0), entrada: P.getProperty('SEC_ENTRADA') || '',
     equipe: (P.getProperty('SEC_EQUIPE') || '').split(',').map(function (x) { return x.trim(); }).filter(String),
     direcao: (P.getProperty('SEC_DIRECAO') || '').split(',').map(function (x) { return x.trim(); }).filter(String), nota: P.getProperty('SEC_NOTA') || '',
     custoPessoaMes: Number(P.getProperty('SEC_CUSTO_PESSOA_MES') || 0), margem: Number(P.getProperty('SEC_MARGEM') || 0), metaLucroMes: Number(P.getProperty('SEC_META_LUCRO_MES') || 0), inicioAna: P.getProperty('SEC_INICIO_ANA') || '' };
   var resumo = { premissas: premissas, ltvAuto: ltvAuto, gerado: Utilities.formatDate(new Date(), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm") + '-03:00', totalLeads: leads.length, totalMatriculas: mats.length,
-    ana: SEC_ANA, meses: M, matriculas: MM, motivos: motivos, pessoas: Object.keys(pessoas), estagios: Object.keys(estagiosTodos), usuarios: us.map(function (u) { return u.nome; }) };
+    ana: SEC_ANA, horas: H, turnos: P.getProperty('SEC_TURNOS') || '', meses: M, matriculas: MM, motivos: motivos, pessoas: Object.keys(pessoas), estagios: Object.keys(estagiosTodos), usuarios: us.map(function (u) { return u.nome; }) };
   var json = JSON.stringify(resumo);
+  // Descoberta (só nomes de campos e formatos, sem dados pessoais): quais horários o lead traz além da criação.
+  try {
+    var camposData = {};
+    leads.slice(0, 300).forEach(function (l) {
+      (function varre(obj, pre) {
+        Object.keys(obj || {}).forEach(function (k) {
+          var v = obj[k], nome = pre + k;
+          if (v && typeof v === 'object' && !Array.isArray(v)) varre(v, nome + '.');
+          else if (Array.isArray(v) && v.length && typeof v[0] === 'object') varre(v[0], nome + '[].');
+          else if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) camposData[nome] = (camposData[nome] || 0) + 1;
+        });
+      })(l, '');
+    });
+    Logger.log('Campos com data/hora nos leads (em 300 leads): ' + JSON.stringify(camposData));
+    Logger.log('Formato do horário de criação: ' + Object.keys(horaFmt).slice(0, 3).join(' | '));
+  } catch (e) { Logger.log('Descoberta de campos não rodou: ' + e.message); }
   fsCommit_([
     { update: { name: docNome_('secretaria', 'resumo'), fields: campos_fs_({ em: new Date(), json: json }) } },
     { update: { name: docNome_('secretaria', 'status'), fields: campos_fs_({ lidaEm: new Date(), leads: leads.length, matriculas: mats.length, segundos: Math.round((Date.now() - t0) / 1000) }) } }
