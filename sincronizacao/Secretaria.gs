@@ -54,7 +54,7 @@ function lerSecretaria() {
     { update: { name: docNome_('secretaria', 'resumo'), fields: campos_fs_({ em: new Date(), json: json }) } },
     { update: { name: docNome_('secretaria', 'status'), fields: campos_fs_({ lidaEm: new Date(), leads: leads.length, matriculas: mats.length, segundos: Math.round((Date.now() - t0) / 1000) }) } }
   ]);
-  if (ltvAuto) Logger.log('LTV automático: R$ ' + ltvAuto.valor + ' (ticket R$ ' + ltvAuto.ticket + ' × ' + ltvAuto.permanencia + ' meses; churn ' + ltvAuto.churnPct + '% ao mês). LTV real dos que saíram: R$ ' + ltvAuto.ltvReal + ' (' + ltvAuto.saidas + ' alunos, ' + ltvAuto.permReal + ' meses em média). Faturas lidas: ' + ltvAuto.faturas + '.');
+  if (ltvAuto) Logger.log('LTV por matrícula (usado no painel): R$ ' + ltvAuto.valor + ' (ticket R$ ' + ltvAuto.ticket + ' × ' + ltvAuto.permanencia + ' meses; churn ' + ltvAuto.churnPct + '% ao mês; ' + ltvAuto.saidasMatriculas + ' matrículas encerradas). Por aluno: R$ ' + ltvAuto.porAluno.valor + ' (ticket R$ ' + ltvAuto.porAluno.ticket + ' × ' + ltvAuto.porAluno.permanencia + ' meses). Real dos que saíram: R$ ' + ltvAuto.ltvReal + ' (' + ltvAuto.saidas + ' alunos, ' + ltvAuto.permReal + ' meses). Faturas: ' + ltvAuto.faturas + '.');
   Logger.log('Retorno da Secretaria atualizado: ' + leads.length + ' leads, ' + mats.length + ' matrículas, ' + Object.keys(M).length + ' meses (' + json.length + ' bytes).');
 }
 
@@ -105,8 +105,17 @@ function calcularLtv_(mats) {
   var mesesEntre = function (a, b) { return (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5) - +a.slice(5)) + 1; };
   var ltvReal = saidas.reduce(function (t, a) { return t + porAluno[a].total; }, 0) / saidas.length;
   var permReal = saidas.reduce(function (t, a) { return t + mesesEntre(porAluno[a].ini, porAluno[a].fim); }, 0) / saidas.length;
+  // Mesma conta por MATRÍCULA (unidade das Métricas Financeiras do Emusys): cada curso conta separado.
+  var matAtiva = {}; mats.forEach(function (x) { if (x.status === 'ativa' || x.status === 'trancada' || x.trancamento_ativo) matAtiva[x.id] = true; });
+  var pagM = {}, porMat = {};
+  fat.forEach(function (f) { if (f.status !== 'paga' || !f.data_pagamento) return; var m = mes2_(f.data_pagamento); if (m === '?') return; pagM[m] = pagM[m] || {}; pagM[m][f.matricula_id] = 1; var q = porMat[f.matricula_id] = porMat[f.matricula_id] || { fim: m }; if (m > q.fim) q.fim = m; });
+  var pagM12 = 0; meses.forEach(function (m) { pagM12 += Object.keys(pagM[m] || {}).length; });
+  var saidasM = Object.keys(porMat).filter(function (id) { return !matAtiva[id] && meses.indexOf(porMat[id].fim) >= 0; }).length;
+  var ticketM = rec12 / pagM12, churnM = saidasM / pagM12;
   var r2 = function (x) { return Math.round(x * 100) / 100; }, rm = {};
   Object.keys(receita).sort().forEach(function (m) { rm[m] = { receita: Math.round(receita[m]), alunos: Object.keys(pagantes[m]).length }; });
-  return { valor: Math.round(ticket * perm), ticket: r2(ticket), permanencia: r2(perm), churnPct: r2(churn * 100), ltvReal: Math.round(ltvReal), permReal: r2(permReal),
+  return { valor: Math.round(ticketM / churnM), ticket: r2(ticketM), permanencia: r2(1 / churnM), churnPct: r2(churnM * 100), unidade: 'matrícula',
+    porAluno: { valor: Math.round(ticket * perm), ticket: r2(ticket), permanencia: r2(perm), churnPct: r2(churn * 100) }, saidasMatriculas: saidasM,
+    ltvReal: Math.round(ltvReal), permReal: r2(permReal),
     saidas: saidas.length, faturas: fat.length, periodo: meses[11] + ' a ' + meses[0], mesAtual: hoje, receitaMes: rm, saidasMes: saidasMes };
 }
