@@ -1154,6 +1154,7 @@ async function secretaria() {
         <div style="flex:1;min-width:260px">${[['Matriculados a mais que ' + anoAnt, Math.max(0, ganho), '#0E8A5F'], ['Ponto de equilíbrio', equilibrio, '#64748B']].map(([l, v, c]) => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft)"><span>${l}</span><b style="color:var(--ink)">${v}</b></div><div style="height:12px;background:var(--line2);border-radius:6px;overflow:hidden"><div style="height:100%;width:${Math.min(100, 100 * v / Math.max(equilibrio, ganho, 1))}%;background:${c};border-radius:6px"></div></div></div>`).join('')}</div>
         <div style="flex:1.3;min-width:280px;font-size:13px;color:var(--soft);line-height:1.55">${!equilibrio ? 'Informe o custo anual e o LTV nas Propriedades do script para calcular.' : ganho >= equilibrio ? `<b style="color:var(--ok)">Sim, com folga.</b> Em ${ano}, ${ganho} leads a mais que em ${anoAnt} chegaram a matrícula; a Secretaria precisa de ${equilibrio} por ano para se pagar.` : `<b style="color:var(--warn)">Ainda não, pelo critério de matrículas.</b> Em ${ano}, ${ganho} matriculados a mais que em ${anoAnt}; o ponto de equilíbrio é ${equilibrio}.`} Nem todo o ganho é só delas: a Ana, o marketing e os eventos também trazem alunos. Retenção e o tempo liberado da direção não entram nesta conta.</div>
       </div></div></div>
+    ${secGeracao(R, ano, doAno, porPessoa, mn)}
     <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Leads por mês, por quem registrou no Emusys</h2><div class="r" style="font-size:12px;color:var(--mute)">últimos 24 meses</div></div><div class="pn-b">${g1}</div></div>
     <div class="g c11" style="margin-bottom:16px">
       <div class="pn"><div class="pn-h"><h2>Leads que viraram matrícula · ${anoAnt} × ${ano}</h2></div><div class="pn-b">${g2}</div></div>
@@ -1179,4 +1180,30 @@ function secReceita(rm, mn) {
     ${ms.map((m, i) => { const v = rm[m].receita, parcial = m === atual; return `<rect x="${x0 + i * bw + 4}" y="${y(v)}" width="${bw - 8}" height="${y1 - y(v)}" fill="#0E8A5F" opacity="${parcial ? .35 : .85}" rx="2"><title>${mn(m)}: ${brl(v)} de ${rm[m].alunos} alunos${parcial ? ' (mês em andamento)' : ''}</title></rect>` + (i % 2 === 0 || i === ms.length - 1 ? `<text x="${x0 + i * bw + bw / 2}" y="${y(v) - 5}" text-anchor="middle" font-size="10" fill="var(--soft)">${Math.round(v / 1000)}k</text>` : '') + (i % 3 === 0 || i === ms.length - 1 ? `<text x="${x0 + i * bw + bw / 2}" y="${y1 + 16}" text-anchor="middle" font-size="11" fill="var(--mute)">${mn(m)}</text>` : ''); }).join('')}
     ${iE > 0 ? `<line x1="${x0 + iE * bw}" x2="${x0 + iE * bw}" y1="${y0 - 6}" y2="${y1}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".55"/><text x="${x0 + iE * bw + 6}" y="${y0 + 4}" font-size="11" fill="var(--soft)">entrada da Secretaria</text>` : ''}
   </svg><div style="font-size:12px;color:var(--mute);margin-top:4px">Pelo dia do pagamento. A barra mais clara é o mês em andamento.</div>`;
+}
+
+// Quanto cada pessoa da Secretaria gera: matrículas que ela fechou × valor de vida do aluno × margem (o que sobra depois do professor),
+// comparado ao custo mensal dela. Mesma lógica que a direção usa para professores (gera × recebe).
+function secGeracao(R, ano, doAno, porPessoa, mn) {
+  const eq = (SEC.equipe || []).map(n => String(n).split(' ')[0]);
+  if (!eq.length || !SEC.ltv || !SEC.custoPessoaMes || !SEC.margem) return `<div class="pn" style="margin-bottom:16px"><div class="pn-b" style="font-size:13px;color:var(--mute)">Para ver quanto cada uma gera, informe no Apps Script: SEC_CUSTO_PESSOA_MES, SEC_MARGEM e SEC_META_LUCRO_MES.</div></div>`;
+  const porAluno = SEC.ltv * SEC.margem, custo = SEC.custoPessoaMes, meta0 = custo / porAluno, metaL = SEC.metaLucroMes ? (custo + SEC.metaLucroMes) / porAluno : null;
+  const ms = doAno(ano), atual = new Date().toISOString().slice(0, 7);
+  const linhas = eq.map((n, idx) => {
+    const ativos = ms.filter(m => Object.keys(R.meses[m].atende || {}).concat(Object.keys(R.meses[m].criou || {})).some(k => secNome(k) === n));
+    const meses = ativos.length ? ativos.filter(m => m !== atual).length + (ativos.includes(atual) ? new Date().getDate() / 30 : 0) : 0;
+    const mat = (porPessoa(ano, 'matr')[n] || 0), mens = meses ? mat / meses : 0;
+    const gera = mens * SEC.ltv, lucro = mens * porAluno, sobra = lucro - custo, mult = custo ? lucro / custo : 0;
+    const cor = mens >= (metaL || meta0 * 2) ? 'var(--ok)' : mens >= meta0 ? 'var(--warn)' : 'var(--bad)';
+    return { n, idx, meses, mat, mens, gera, lucro, sobra, mult, cor };
+  });
+  const f1 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Quanto cada uma gera por mês · ${ano}</h2><div class="r" style="font-size:12px;color:var(--mute)">custo de ${brl(custo)} por mês cada</div></div>
+    <div class="g kp kp4" style="padding:14px 16px 4px;gap:12px">${linhas.map(l => `<div class="pn kpi" style="--c:${SEC_COR[l.n] || '#7C5CFF'}"><div class="l">${esc(l.n)}</div><div class="n">${brl(l.lucro)}</div><div class="d">lucro gerado por mês · ${f1(l.mult)}× o custo<br>${f1(l.mens)} matrículas/mês · sobra ${brl(l.sobra)}</div></div>`).join('')}
+      <div class="pn kpi" style="--c:#64748B"><div class="l">Meta mínima para se pagar</div><div class="n">${f1(meta0)} /mês</div><div class="d">matrículas por pessoa (cada uma rende ${brl(porAluno)} de lucro)</div></div>
+      ${metaL ? `<div class="pn kpi" style="--c:#0E8A5F"><div class="l">Meta com lucro de ${brl(SEC.metaLucroMes)}</div><div class="n">${f1(metaL)} /mês</div><div class="d">matrículas por pessoa para pagar o custo e sobrar o lucro esperado</div></div>` : ''}
+    </div>
+    <div class="scroll"><table class="tb"><tr><th>Quem</th><th>Meses no ano</th><th>Matrículas</th><th>Por mês</th><th>Receita gerada/mês</th><th>Lucro gerado/mês</th><th>Custo/mês</th><th>Sobra/mês</th><th>Retorno</th></tr>
+    ${linhas.map(l => `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${SEC_COR[l.n] || '#7C5CFF'};margin-right:7px"></i><b>${esc(l.n)}</b></td><td>${f1(l.meses)}</td><td>${l.mat}</td><td><b style="color:${l.cor}">${f1(l.mens)}</b></td><td>${brl(l.gera)}</td><td>${brl(l.lucro)}</td><td>${brl(custo)}</td><td>${brl(l.sobra)}</td><td>${f1(l.mult)}×</td></tr>`).join('')}</table></div>
+    <div class="pn-b" style="font-size:12px;color:var(--mute);line-height:1.55">Receita gerada = matrículas do mês × valor de vida do aluno (${brl(SEC.ltv)}). Lucro = receita × ${Math.round(SEC.margem * 100)}% (o que sobra depois do professor). Matrícula atribuída a quem atendeu o lead no Emusys. É uma estimativa pela média: não mostra o trabalho administrativo nem alunos que viriam de qualquer jeito.</div></div>`;
 }

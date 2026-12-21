@@ -42,11 +42,14 @@ function lerSecretaria() {
   try { ltvAuto = calcularLtv_(mats); } catch (e) { Logger.log('LTV automático não calculado nesta rodada: ' + e.message); }
   // Premissas ficam nas Propriedades do script (nunca no código, que é público):
   // SEC_CUSTO_ANUAL (ex.: 58800), SEC_LTV (ex.: 3485), SEC_ENTRADA (ex.: 2026-01), SEC_EQUIPE (nomes da Secretaria, separados por vírgula),
-  // SEC_DIRECAO (nomes da direção, separados por vírgula), SEC_NOTA (texto curto com a base do custo).
+  // SEC_DIRECAO (nomes da direção, separados por vírgula), SEC_NOTA (texto curto com a base do custo),
+  // SEC_CUSTO_PESSOA_MES (custo mensal de cada uma), SEC_MARGEM (fração que sobra da mensalidade depois do professor, ex.: 0.65),
+  // SEC_META_LUCRO_MES (lucro mensal esperado de cada uma acima do custo), SEC_INICIO_ANA (mês em que a IA começou, ex.: 2025-11).
   var P = PropertiesService.getScriptProperties();
   var premissas = { custoAnual: Number(P.getProperty('SEC_CUSTO_ANUAL') || 0), ltv: Number(P.getProperty('SEC_LTV') || 0), entrada: P.getProperty('SEC_ENTRADA') || '',
     equipe: (P.getProperty('SEC_EQUIPE') || '').split(',').map(function (x) { return x.trim(); }).filter(String),
-    direcao: (P.getProperty('SEC_DIRECAO') || '').split(',').map(function (x) { return x.trim(); }).filter(String), nota: P.getProperty('SEC_NOTA') || '' };
+    direcao: (P.getProperty('SEC_DIRECAO') || '').split(',').map(function (x) { return x.trim(); }).filter(String), nota: P.getProperty('SEC_NOTA') || '',
+    custoPessoaMes: Number(P.getProperty('SEC_CUSTO_PESSOA_MES') || 0), margem: Number(P.getProperty('SEC_MARGEM') || 0), metaLucroMes: Number(P.getProperty('SEC_META_LUCRO_MES') || 0), inicioAna: P.getProperty('SEC_INICIO_ANA') || '' };
   var resumo = { premissas: premissas, ltvAuto: ltvAuto, gerado: Utilities.formatDate(new Date(), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm") + '-03:00', totalLeads: leads.length, totalMatriculas: mats.length,
     ana: SEC_ANA, meses: M, matriculas: MM, motivos: motivos, pessoas: Object.keys(pessoas), estagios: Object.keys(estagiosTodos), usuarios: us.map(function (u) { return u.nome; }) };
   var json = JSON.stringify(resumo);
