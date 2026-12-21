@@ -1105,7 +1105,7 @@ async function secretaria() {
   const matA = soma(ano, x => x.matriculados), matB = soma(anoAnt, x => x.matriculados);
   const anaA = soma(ano, x => x.ana);
   const ult3 = meses.slice(-3), semDono3 = ult3.reduce((t, m) => t + R.meses[m].semDono, 0), leads3 = ult3.reduce((t, m) => t + R.meses[m].leads, 0);
-  const equilibrio = SEC.custoAnual && SEC.ltv ? Math.ceil(SEC.custoAnual / SEC.ltv) : 0, ganho = matA - matB;
+  const porMat = SEC.ltv * (SEC.margem || 1), equilibrio = SEC.custoAnual && SEC.ltv ? Math.ceil(SEC.custoAnual / porMat) : 0, ganho = matA - matB;
   const mn = m => { const [a, b] = m.split('-'); return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+b - 1] + '/' + a.slice(2); };
   const pc = (a, b) => b ? Math.round(100 * a / b) : 0;
   const kpi = (l, v, d, c) => `<div class="pn kpi" style="--c:${c}"><div class="l">${l}</div><div class="n">${v}</div><div class="d">${d}</div></div>`;
@@ -1143,7 +1143,7 @@ async function secretaria() {
   M().innerHTML = header('Retorno da Secretaria', `Leads e matrículas do Emusys · só para a diretoria · atualizado em ${esc((R.gerado || '').slice(0, 16).replace('T', ' às '))}`, sel) +
     `<div class="g kp kp6" style="margin-bottom:16px">
       ${kpi('Custo anual estimado', SEC.custoAnual ? brl(SEC.custoAnual) : '—', SEC.custoAnual ? 'Secretaria · ' + esc(SEC.nota || 'estimativa') : 'informe SEC_CUSTO_ANUAL no Apps Script', '#64748B')}
-      ${kpi('Ponto de equilíbrio', equilibrio ? equilibrio + ' alunos/ano' : '—', SEC.ltv ? 'custo ÷ valor de vida do aluno (' + brl(SEC.ltv) + (SEC.auto ? ', pago por quem saiu, do Emusys' : '') + ')' : 'informe SEC_LTV no Apps Script', '#3B3F8F')}
+      ${kpi('Ponto de equilíbrio', equilibrio ? equilibrio + ' matrículas/ano' : '—', SEC.ltv ? (SEC.margem ? 'custo ÷ lucro por matrícula (' + brl(porMat) + ': ' + brl(SEC.ltv) + ' de valor de vida × ' + Math.round(SEC.margem * 100) + '% que fica com a escola)' : 'custo ÷ valor de vida do aluno (' + brl(SEC.ltv) + (SEC.auto ? ', pago por quem saiu, do Emusys' : '') + ')') : 'informe SEC_LTV no Apps Script', '#3B3F8F')}
       ${kpi('Leads em ' + ano, leadsA, (leadsB ? (leadsA >= leadsB ? '+' : '') + pc(leadsA - leadsB, leadsB) + '% sobre ' + anoAnt + ' (' + leadsB + ')' : '—'), '#7C5CFF')}
       ${kpi('Matriculados via leads', matA, (ganho >= 0 ? '+' : '') + ganho + ' sobre ' + anoAnt + ' (' + matB + ')', '#0E8A5F')}
       ${kpi('Leads da Ana (IA)', pc(anaA, leadsA) + '%', anaA + ' leads entraram pela Ana em ' + ano, '#0891B2')}
@@ -1152,7 +1152,7 @@ async function secretaria() {
     <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>A Secretaria se paga?</h2></div><div class="pn-b">
       <div style="display:flex;gap:28px;align-items:center;flex-wrap:wrap">
         <div style="flex:1;min-width:260px">${[['Matriculados a mais que ' + anoAnt, Math.max(0, ganho), '#0E8A5F'], ['Ponto de equilíbrio', equilibrio, '#64748B']].map(([l, v, c]) => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft)"><span>${l}</span><b style="color:var(--ink)">${v}</b></div><div style="height:12px;background:var(--line2);border-radius:6px;overflow:hidden"><div style="height:100%;width:${Math.min(100, 100 * v / Math.max(equilibrio, ganho, 1))}%;background:${c};border-radius:6px"></div></div></div>`).join('')}</div>
-        <div style="flex:1.3;min-width:280px;font-size:13px;color:var(--soft);line-height:1.55">${!equilibrio ? 'Informe o custo anual e o LTV nas Propriedades do script para calcular.' : ganho >= equilibrio ? `<b style="color:var(--ok)">Sim, com folga.</b> Em ${ano}, ${ganho} leads a mais que em ${anoAnt} chegaram a matrícula; a Secretaria precisa de ${equilibrio} por ano para se pagar.` : `<b style="color:var(--warn)">Ainda não, pelo critério de matrículas.</b> Em ${ano}, ${ganho} matriculados a mais que em ${anoAnt}; o ponto de equilíbrio é ${equilibrio}.`} Nem todo o ganho é só delas: a Ana, o marketing e os eventos também trazem alunos. Retenção e o tempo liberado da direção não entram nesta conta.</div>
+        <div style="flex:1.3;min-width:280px;font-size:13px;color:var(--soft);line-height:1.55">${!equilibrio ? 'Informe o custo anual e o LTV nas Propriedades do script para calcular.' : ganho >= equilibrio ? `<b style="color:var(--ok)">${ganho >= equilibrio * 1.25 ? 'Sim, com folga.' : 'Sim, com pouca folga.'}</b> Em ${ano}, ${ganho} leads a mais que em ${anoAnt} chegaram a matrícula; a Secretaria precisa de ${equilibrio} por ano para se pagar${SEC.margem ? ', contando só o que sobra depois do professor' : ''}.` : `<b style="color:var(--warn)">Ainda não, pelo critério de matrículas.</b> Em ${ano}, ${ganho} matriculados a mais que em ${anoAnt}; o ponto de equilíbrio é ${equilibrio}.`} Nem todo o ganho é só delas: a Ana, o marketing e os eventos também trazem alunos. Retenção e o tempo liberado da direção não entram nesta conta.</div>
       </div></div></div>
     ${secGeracao(R, ano, doAno, porPessoa, mn)}
     <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Leads por mês, por quem registrou no Emusys</h2><div class="r" style="font-size:12px;color:var(--mute)">últimos 24 meses</div></div><div class="pn-b">${g1}</div></div>
