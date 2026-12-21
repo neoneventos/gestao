@@ -54,7 +54,7 @@ function lerSecretaria() {
     { update: { name: docNome_('secretaria', 'resumo'), fields: campos_fs_({ em: new Date(), json: json }) } },
     { update: { name: docNome_('secretaria', 'status'), fields: campos_fs_({ lidaEm: new Date(), leads: leads.length, matriculas: mats.length, segundos: Math.round((Date.now() - t0) / 1000) }) } }
   ]);
-  if (ltvAuto) Logger.log('LTV por matrícula (usado no painel): R$ ' + ltvAuto.valor + ' (ticket R$ ' + ltvAuto.ticket + ' × ' + ltvAuto.permanencia + ' meses; churn ' + ltvAuto.churnPct + '% ao mês; ' + ltvAuto.saidasMatriculas + ' matrículas encerradas). Por aluno: R$ ' + ltvAuto.porAluno.valor + ' (ticket R$ ' + ltvAuto.porAluno.ticket + ' × ' + ltvAuto.porAluno.permanencia + ' meses). Real dos que saíram: R$ ' + ltvAuto.ltvReal + ' (' + ltvAuto.saidas + ' alunos, ' + ltvAuto.permReal + ' meses). Faturas: ' + ltvAuto.faturas + '.');
+  if (ltvAuto) Logger.log('LTV usado no painel (pago por quem saiu): R$ ' + ltvAuto.valor + '. Projeção por matrícula: R$ ' + ltvAuto.projecao + ' (ticket R$ ' + ltvAuto.ticket + ' × ' + ltvAuto.permanencia + ' meses; churn ' + ltvAuto.churnPct + '% ao mês; ' + ltvAuto.saidasMatriculas + ' matrículas encerradas). Por aluno: R$ ' + ltvAuto.porAluno.valor + ' (ticket R$ ' + ltvAuto.porAluno.ticket + ' × ' + ltvAuto.porAluno.permanencia + ' meses). Quem saiu: ' + ltvAuto.saidas + ' alunos, ' + ltvAuto.permReal + ' meses em média. Faturas: ' + ltvAuto.faturas + '.');
   Logger.log('Retorno da Secretaria atualizado: ' + leads.length + ' leads, ' + mats.length + ' matrículas, ' + Object.keys(M).length + ' meses (' + json.length + ' bytes).');
 }
 
@@ -114,7 +114,8 @@ function calcularLtv_(mats) {
   var ticketM = rec12 / pagM12, churnM = saidasM / pagM12;
   var r2 = function (x) { return Math.round(x * 100) / 100; }, rm = {};
   Object.keys(receita).sort().forEach(function (m) { rm[m] = { receita: Math.round(receita[m]), alunos: Object.keys(pagantes[m]).length }; });
-  return { valor: Math.round(ticketM / churnM), ticket: r2(ticketM), permanencia: r2(1 / churnM), churnPct: r2(churnM * 100), unidade: 'matrícula',
+  // Valor usado no painel = o conservador: quanto quem saiu realmente pagou (dinheiro recebido, sem projeção).
+  return { valor: Math.round(ltvReal), metodo: 'pago por quem saiu', projecao: Math.round(ticketM / churnM), ticket: r2(ticketM), permanencia: r2(1 / churnM), churnPct: r2(churnM * 100), unidade: 'matrícula',
     porAluno: { valor: Math.round(ticket * perm), ticket: r2(ticket), permanencia: r2(perm), churnPct: r2(churn * 100) }, saidasMatriculas: saidasM,
     ltvReal: Math.round(ltvReal), permReal: r2(permReal),
     saidas: saidas.length, faturas: fat.length, periodo: meses[11] + ' a ' + meses[0], mesAtual: hoje, receitaMes: rm, saidasMes: saidasMes };
