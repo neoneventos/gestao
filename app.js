@@ -1092,6 +1092,8 @@ async function carregarSecretaria() {
   const d = await F.getDoc(F.doc(db, 'secretaria', 'resumo'));
   if (!d.exists()) throw new Error('O resumo da Secretaria ainda não foi gerado. Rode lerSecretaria no Apps Script.');
   S.sec = JSON.parse(d.data().json || '{}');
+  // Lucro desejado escolhido na tela tem prioridade sobre SEC_META_LUCRO_MES
+  try { const m = await F.getDoc(F.doc(db, 'secretaria', 'meta')); if (m.exists() && S.sec.premissas) { S.sec.premissas.metaLucroMes = m.data().lucroMes; S.sec.metaPor = m.data().atualizadoPor || ''; } } catch (e) { console.warn('meta', e); }
 }
 async function secretaria() {
   if (!isAdmin()) { M().innerHTML = '<div class="pn empty" style="padding:40px">Esta página é só da diretoria.</div>'; return; }
@@ -1175,25 +1177,49 @@ async function secretaria() {
     </div>
     <div class="pn" style="margin-top:16px"><div class="pn-b" style="font-size:12px;color:var(--mute);line-height:1.6"><b style="color:var(--soft)">Premissas:</b> custo anual de ${SEC.custoAnual ? brl(SEC.custoAnual) : '(não informado)'}${SEC.nota ? ' (' + esc(SEC.nota) + ')' : ''}. Valor de vida do aluno (LTV) de ${SEC.ltv ? brl(SEC.ltv) : '(não informado)'}${SEC.auto ? `, calculado do Emusys todo dia pelo critério conservador: quanto, em média, os ${SEC.auto.saidas} alunos que saíram em ${esc(SEC.auto.periodo)} pagaram de fato, em ${String(SEC.auto.permReal).replace('.', ',')} meses. Uma projeção por matrícula (ticket médio de ${brl(SEC.auto.ticket)} ÷ ${String(SEC.auto.churnPct).replace('.', ',')}% de saída por mês) daria ${brl(SEC.auto.projecao || 0)}, mas depende de supor que a saída continue igual` : ' (valor fixo)'}. Entrada da Secretaria: ${esc(SEC.entrada || '(não informada)')}. Lead criado sem usuário no Emusys = Ana (IA)/integração. Matrícula, cadastro e cobrança não registram quem fez na API do Emusys, por isso não entram por pessoa.</div></div>
     </div></details>`;
+  secMetaLigar();
   const s = $('#secAno'); if (s) s.onchange = () => { S.secAno = s.value; secretaria(); };
 }
 
 
 // Quanto cada pessoa da Secretaria gera: matrículas que ela fechou × valor de vida do aluno × margem (o que sobra depois do professor),
 // comparado ao custo mensal dela. Mesma lógica que a direção usa para professores (gera × recebe).
-// Metas da Secretaria como equipe (as duas atuam nos mesmos alunos)
-function secMetas(R, ano, meses, porPessoa) {
+// Metas da Secretaria como equipe (as duas atuam nos mesmos alunos). O lucro desejado é escolhido na tela.
+function secMetaDados(R, ano, meses, porPessoa) {
   const eq = (SEC.equipe || []).map(n => String(n).split(' ')[0]), n = eq.length;
-  if (!n || !SEC.ltv || !SEC.margem || !SEC.custoPessoaMes || (SEC.entrada && ano < SEC.entrada.slice(0, 4))) return '';
+  if (!n || !SEC.ltv || !SEC.margem || !SEC.custoPessoaMes || (SEC.entrada && ano < SEC.entrada.slice(0, 4))) return null;
   const atual = new Date().toISOString().slice(0, 7), ms = meses.filter(m => m.startsWith(ano) && (!SEC.entrada || m >= SEC.entrada));
-  const cheios = ms.filter(m => m !== atual).length; if (!cheios) return '';
-  const qt = cheios + (ms.includes(atual) ? new Date().getDate() / 30 : 0), pp = porPessoa(ano, 'matr'), feito = eq.reduce((t, k) => t + (pp[k] || 0), 0) / qt;
-  const porAluno = SEC.ltv * SEC.margem, min = n * SEC.custoPessoaMes / porAluno, alvo = SEC.metaLucroMes ? n * (SEC.custoPessoaMes + SEC.metaLucroMes) / porAluno : 0;
-  const f1 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), mx = Math.max(feito, min, alvo);
+  const cheios = ms.filter(m => m !== atual).length, qt = cheios + (ms.includes(atual) ? new Date().getDate() / 30 : 0);
+  const tot = c => { const o = porPessoa(ano, c); return eq.reduce((t, k) => t + (o[k] || 0), 0); }, matr = tot('matr'), atend = tot('atende');
+  return { n, ano, custo: SEC.custoPessoaMes, porAluno: SEC.ltv * SEC.margem, feito: cheios ? matr / qt : null, conv: cheios && atend ? matr / atend : null, leads: cheios ? atend / qt : null };
+}
+function secMetaCalc(D, lucro) {
+  const f1 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), min = D.n * D.custo / D.porAluno, alvo = D.n * (D.custo + lucro) / D.porAluno, mx = Math.max(D.feito || 0, min, alvo);
   const barra = (l, v, c) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft)"><span>${l}</span><b style="color:var(--ink)">${f1(v)} por mês</b></div><div style="height:12px;background:var(--line2);border-radius:6px;overflow:hidden"><div style="height:100%;width:${100 * v / mx}%;background:${c};border-radius:6px"></div></div></div>`;
+  const sobra = D.feito == null ? null : Math.round(D.feito * D.porAluno / D.n - D.custo), falta = D.feito == null ? null : alvo - D.feito;
+  const txt = D.feito == null ? `Para sobrar ${brl(lucro)} por pessoa, a equipe precisa de <b>${f1(alvo)} matrículas por mês</b>. A média de ${esc(D.ano)} aparece quando houver um mês completo.`
+    : `Para sobrar ${brl(lucro)} por pessoa, a equipe precisa de <b>${f1(alvo)} matrículas por mês</b>. ${falta > 0.05 ? `Faltam <b>${f1(falta)}</b> por mês.` : 'O ritmo atual <b>já alcança essa meta</b>.'} No ritmo de ${esc(D.ano)}, ${sobra >= 0 ? `sobram ${brl(sobra)}` : `faltam ${brl(-sobra)} para cobrir o custo`} por pessoa.${D.conv && falta > 0.05 ? ` Mantendo a conversão de ${Math.round(D.conv * 100)}%, seriam cerca de ${Math.round(alvo / D.conv)} leads atendidos por mês (hoje, ${Math.round(D.leads)}).` : ''}`;
+  return `${D.feito == null ? '' : barra('Média de ' + esc(D.ano), D.feito, '#0E8A5F')}${barra('Mínimo para cobrir o custo', min, '#64748B')}${barra('Meta para o lucro desejado', alvo, '#7C5CFF')}<div style="font-size:13px;color:var(--soft);line-height:1.55;margin-top:10px">${txt}</div>`;
+}
+function secMetas(R, ano, meses, porPessoa) {
+  const D = secMetaDados(R, ano, meses, porPessoa); S.secMeta = D; if (!D) return '';
+  const v = SEC.metaLucroMes || 0;
   return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Matrículas da equipe por mês · ${esc(ano)}</h2><div class="r" style="font-size:12px;color:var(--mute)">as duas juntas</div></div><div class="pn-b">
-    ${barra('Média de ' + esc(ano), feito, '#0E8A5F')}${barra('Mínimo para cobrir o custo', min, '#64748B')}${alvo ? barra('Meta para sobrar ' + brl(SEC.metaLucroMes) + ' por pessoa', alvo, '#7C5CFF') : ''}
-    <div style="font-size:12.5px;color:var(--mute);line-height:1.55;margin-top:8px">Conta toda matrícula de lead que elas atenderam, inclusive de alunos que viriam de qualquer jeito. Por isso serve para acompanhar a meta; quem responde se a Secretaria se paga é o quadro de cima.</div></div></div>`;
+    <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px"><label for="secLucro" style="font-size:13px;font-weight:600">Lucro desejado por mês, por pessoa: R$</label><input id="secLucro" class="fin" type="number" inputmode="numeric" min="0" max="100000" step="500" value="${v}" style="width:120px"><button class="btn" id="secLucroSv" style="display:none">Salvar para a diretoria</button><span id="secLucroMsg" style="font-size:12px;color:var(--mute)">Mude o valor e a meta recalcula na hora.</span></div>
+    <div id="secMetaOut">${secMetaCalc(D, v)}</div>
+    <div style="font-size:12.5px;color:var(--mute);line-height:1.55;margin-top:8px">Lucro = o que fica com a escola depois do professor e do custo de cada uma. Conta toda matrícula de lead que elas atenderam, inclusive de alunos que viriam de qualquer jeito: serve para acompanhar a meta. Quem responde se a Secretaria se paga é o quadro de cima.</div></div></div>`;
+}
+function secMetaLigar() {
+  const i = $('#secLucro'), b = $('#secLucroSv'), msg = $('#secLucroMsg'); if (!i || !S.secMeta) return;
+  let salvo = SEC.metaLucroMes || 0;
+  const ler = () => { const v = Number(i.value); return i.value.trim() !== '' && isFinite(v) && v >= 0 && v <= 100000 ? v : null; };
+  i.oninput = () => { const v = ler(); if (v == null) { b.style.display = 'none'; msg.textContent = 'Digite um valor de 0 a 100.000.'; return; } $('#secMetaOut').innerHTML = secMetaCalc(S.secMeta, v); const mud = v !== salvo; b.style.display = mud ? '' : 'none'; msg.textContent = mud ? 'Simulação: só você está vendo. Salve para virar a meta de todos.' : 'Mude o valor e a meta recalcula na hora.'; };
+  b.onclick = async () => {
+    const v = ler(); if (v == null) return; b.disabled = true;
+    try { const w = F.writeBatch(db); w.set(F.doc(db, 'secretaria', 'meta'), assina({ lucroMes: v })); auditDoc(w, 'config', 'Alterou a meta da Secretaria', 'Retorno da Secretaria', '', ''); await w.commit(); salvo = v; SEC.metaLucroMes = v; b.style.display = 'none'; msg.textContent = 'Meta salva.'; }
+    catch (e) { console.warn('meta', e); msg.textContent = e && e.code === 'permission-denied' ? 'Não salvou: falta publicar as regras novas no Firebase. A simulação continua funcionando.' : 'Não salvou. Confira a conexão e tente de novo.'; }
+    b.disabled = false;
+  };
 }
 
 function secTurnos(txt) {

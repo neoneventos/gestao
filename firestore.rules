@@ -58,6 +58,12 @@ service cloud.firestore {
     match /financeiro/{id} { allow read: if ve("financeiro"); allow create, update: if edita("financeiro") && assinada(); allow delete: if false; }
     // Retorno da Secretaria: só a diretoria (Administrador) lê; só a sincronização grava.
     match /secretaria/{id} { allow read: if admin(); allow write: if false; }
+    // Exceção: o lucro desejado, que o Administrador escolhe na própria tela.
+    match /secretaria/meta {
+      allow create, update: if admin() && assinada()
+        && request.resource.data.keys().hasOnly(["lucroMes", "atualizadoPor", "atualizadoEm"])
+        && request.resource.data.lucroMes is number && request.resource.data.lucroMes >= 0 && request.resource.data.lucroMes <= 100000;
+    }
     match /config/{id}     { allow read: if logado();         allow create, update: if edita("config") && assinada();     allow delete: if false; }
 
     // Dados do Emusys: só leitura. Quem grava é a sincronização (Apps Script da conta da escola).
