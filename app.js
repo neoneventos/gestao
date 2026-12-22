@@ -1147,7 +1147,7 @@ async function secretaria() {
       ${kpi('Leads em ' + ano, leadsA, (leadsB ? (leadsA >= leadsB ? '+' : '') + pc(leadsA - leadsB, leadsB) + '% sobre ' + anoAnt + ' (' + leadsB + ')' : '—'), '#7C5CFF')}
       ${kpi('Matriculados via leads', matA, (ganho >= 0 ? '+' : '') + ganho + ' sobre ' + anoAnt + ' (' + matB + ')', '#0E8A5F')}
       ${kpi('Leads da Ana (IA)', pc(anaA, leadsA) + '%', anaA + ' leads entraram pela Ana em ' + ano, '#0891B2')}
-      ${kpi('Leads sem atendente', pc(semDono3, leads3) + '%', semDono3 + ' de ' + leads3 + ' nos últimos 3 meses', semDono3 / Math.max(1, leads3) > .3 ? '#C0262D' : '#D97706')}
+      ${kpi('Campo atendente vazio', pc(semDono3, leads3) + '%', semDono3 + ' de ' + leads3 + ' nos últimos 3 meses · não quer dizer que ninguém atendeu', semDono3 / Math.max(1, leads3) > .3 ? '#C0262D' : '#D97706')}
     </div>
     <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>A Secretaria se paga?</h2></div><div class="pn-b">
       <div style="display:flex;gap:28px;align-items:center;flex-wrap:wrap">
@@ -1156,6 +1156,7 @@ async function secretaria() {
       </div></div></div>
     ${secGeracao(R, ano, doAno, porPessoa, mn)}
     ${secHoras(R, ano)}
+    ${secHistorico(R, ano)}
     <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Leads por mês, por quem registrou no Emusys</h2><div class="r" style="font-size:12px;color:var(--mute)">últimos 24 meses</div></div><div class="pn-b">${g1}</div></div>
     <div class="g c11" style="margin-bottom:16px">
       <div class="pn"><div class="pn-h"><h2>Leads que viraram matrícula · ${anoAnt} × ${ano}</h2></div><div class="pn-b">${g2}</div></div>
@@ -1164,7 +1165,7 @@ async function secretaria() {
     </div>
     ${SEC.auto ? `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Receita recebida por mês</h2><div class="r" style="font-size:12px;color:var(--mute)">faturas pagas no Emusys · últimos 24 meses</div></div><div class="pn-b">${secReceita(SEC.auto.receitaMes, mn)}</div></div>` : ''}
     <div class="g c11">
-      <div class="pn"><div class="pn-h"><h2>Leads sem atendente</h2><div class="r" style="font-size:12px;color:var(--mute)">ficaram sem dono no Emusys</div></div><div class="scroll"><table class="tb"><tr><th>Mês</th><th>Leads</th><th>Sem atendente</th><th>%</th></tr>${semDonoLista}</table></div></div>
+      <div class="pn"><div class="pn-h"><h2>Leads com o campo atendente vazio</h2><div class="r" style="font-size:12px;color:var(--mute)">falta de preenchimento, não de atendimento</div></div><div class="scroll"><table class="tb"><tr><th>Mês</th><th>Leads</th><th>Sem atendente</th><th>%</th></tr>${semDonoLista}</table></div></div>
       <div class="pn"><div class="pn-h"><h2>Por que os leads foram arquivados · ${ano}</h2></div><div class="pn-b">${mot.length ? barras(Object.fromEntries(mot), () => '#D97706') : '<span style="color:var(--mute)">Nenhum arquivamento com motivo neste ano.</span>'}</div></div>
     </div>
     <div class="pn" style="margin-top:16px"><div class="pn-b" style="font-size:12px;color:var(--mute);line-height:1.6"><b style="color:var(--soft)">Premissas:</b> custo anual de ${SEC.custoAnual ? brl(SEC.custoAnual) : '(não informado)'}${SEC.nota ? ' (' + esc(SEC.nota) + ')' : ''}. Valor de vida do aluno (LTV) de ${SEC.ltv ? brl(SEC.ltv) : '(não informado)'}${SEC.auto ? `, calculado do Emusys todo dia pelo critério conservador: quanto, em média, os ${SEC.auto.saidas} alunos que saíram em ${esc(SEC.auto.periodo)} pagaram de fato, em ${String(SEC.auto.permReal).replace('.', ',')} meses. Uma projeção por matrícula (ticket médio de ${brl(SEC.auto.ticket)} ÷ ${String(SEC.auto.churnPct).replace('.', ',')}% de saída por mês) daria ${brl(SEC.auto.projecao || 0)}, mas depende de supor que a saída continue igual` : ' (valor fixo)'}. Entrada da Secretaria: ${esc(SEC.entrada || '(não informada)')}. Lead criado sem usuário no Emusys = Ana (IA)/integração. Matrícula, cadastro e cobrança não registram quem fez na API do Emusys, por isso não entram por pessoa.</div></div>`;
@@ -1194,7 +1195,9 @@ function secTurnos(txt) {
 }
 
 function secHoras(R, ano) {
-  const H = (R.horas || {})[ano];
+  const H0 = (R.horas || {})[ano], ini = SEC.inicioAna || '2025-11';
+  if (H0 && String(ano) < ini.slice(0, 4)) return '';
+  const H = H0 && H0.ana ? { total: H0.ana, semDono: [], ana: [] } : null;   // só leads da Ana entram na hora em que a pessoa escreve
   if (!H || !H.total) return `<div class="pn" style="margin-bottom:16px"><div class="pn-b" style="font-size:13px;color:var(--mute)">O mapa de chegada dos leads aparece depois que o lerSecretaria rodar com a versão nova.</div></div>`;
   const T = secTurnos(R.turnos), PAL = ['#7C5CFF', '#0EA5A4', '#E0559A', '#D97706', '#3B82F6'];
   const corT = T.map((t, i) => SEC_COR[t.nome.split(' ')[0]] || PAL[i % PAL.length]);
@@ -1217,11 +1220,25 @@ function secHoras(R, ano) {
   };
   const mapa = `<div class="scroll"><table style="border-collapse:collapse;width:100%"><tr><th></th>${Array.from({ length: 24 }, (_, h) => `<th style="font-size:10.5px;font-weight:500;color:var(--mute);padding:2px 0">${h}h</th>`).join('')}</tr>${DIAS.map(([d, n]) => `<tr><th style="font-size:12px;font-weight:500;color:var(--soft);text-align:right;padding-right:8px">${n}</th>${Array.from({ length: 24 }, (_, h) => cel(d, h)).join('')}</tr>`).join('')}</table></div>`;
   const leg = T.length ? `<div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12px;color:var(--soft)">${grupos.map(g => `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:14px;height:3px;background:${g.cor};display:inline-block"></span>${esc(g.nome)} (${g.desc})</span>`).join('')}<span>sem traço = fora do expediente</span></div>` : '';
-  const linha = (g, cor) => `<tr><td>${cor ? `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${cor};margin-right:7px"></span>` : ''}${esc(g.nome)}${g.desc ? `<div style="font-size:11.5px;color:var(--mute)">${g.desc}</div>` : ''}</td><td>${g.n}</td><td>${pc(g.n, tot)}%</td><td>${pc(g.ana, g.n)}%</td><td>${pc(g.sd, g.n)}%</td></tr>`;
-  const tabela = T.length ? `<div class="scroll"><table class="tb"><tr><th>Quando chegou</th><th>Leads</th><th>% do ano</th><th>Pela Ana</th><th>Ficaram sem atendente</th></tr>${grupos.map(g => linha(g, g.cor)).join('')}${Object.values(fora).map(g => linha(g, '#94A3B8')).join('')}</table></div>
-    <div class="pn-b" style="font-size:13px;color:var(--soft);line-height:1.55"><b>${pc(foraTot, tot)}% dos leads de ${ano}</b> (${foraTot} de ${tot}) chegaram fora do expediente e esperaram, no mínimo, até o próximo turno abrir.</div>`
+  const linha = (g, cor) => `<tr><td>${cor ? `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${cor};margin-right:7px"></span>` : ''}${esc(g.nome)}${g.desc ? `<div style="font-size:11.5px;color:var(--mute)">${g.desc}</div>` : ''}</td><td>${g.n}</td><td>${pc(g.n, tot)}%</td></tr>`;
+  const tabela = T.length ? `<div class="scroll"><table class="tb"><tr><th>Quando chegou</th><th>Leads</th><th>% do total</th></tr>${grupos.map(g => linha(g, g.cor)).join('')}${Object.values(fora).map(g => linha(g, '#94A3B8')).join('')}</table></div>
+    <div class="pn-b" style="font-size:13px;color:var(--soft);line-height:1.55"><b>${pc(foraTot, tot)}% dos leads da Ana em ${ano}</b> (${foraTot} de ${tot}) chegaram fora do expediente. Só entram aqui os leads que a Ana registra, porque o horário deles é o da mensagem. Lead cadastrado pela equipe tem o horário do cadastro, não o da chegada.</div>`
     : `<div class="pn-b" style="font-size:13px;color:var(--mute)">Para separar por turno, informe a escala em SEC_TURNOS nas Propriedades do script (ex.: Juliana:1-5:9-16;Isabella:1-5:16-22;Sábado:6:9-15).</div>`;
-  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Quando os leads chegam · ${ano}</h2><div class="r" style="font-size:12px;color:var(--mute)">pelo horário de criação no Emusys · ${tot} leads</div></div><div class="pn-b">${mapa}${leg}</div>${tabela}</div>`;
+  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Quando os leads chegam pela Ana · ${ano}</h2><div class="r" style="font-size:12px;color:var(--mute)">pelo horário de criação no Emusys · ${tot} leads</div></div><div class="pn-b">${mapa}${leg}</div>${tabela}</div>`;
+}
+
+// Histórico de ações do CRM (tela do Emusys; a API não traz). Totais em SEC_HISTORICO, sem nomes de leads.
+function secHistorico(R, ano) {
+  const h = R.historico; if (!h || String(h.ano) !== String(ano)) return '';
+  const pc = (a, b) => b ? Math.round(100 * a / b) : 0, hr = v => v == null ? '—' : v >= 48 ? (v / 24).toFixed(1).replace('.', ',') + ' dias' : String(v).replace('.', ',') + ' h';
+  const nomes = Object.keys(h.horas), cor = n => SEC_COR[n] || '#3B3F8F';
+  const mapa = `<div class="scroll"><table style="border-collapse:collapse;width:100%"><tr><th></th>${h.horas[nomes[0]].map((_, i) => `<th style="font-size:10.5px;font-weight:500;color:var(--mute);padding:2px 0">${i + h.h0}h</th>`).join('')}</tr>${nomes.map(n => { const mx = Math.max(1, ...h.horas[n]); return `<tr><th style="font-size:12px;font-weight:500;color:var(--soft);text-align:right;padding-right:8px">${esc(n)}</th>${h.horas[n].map((v, i) => `<td title="${esc(n)} ${i + h.h0}h: ${v} ações" style="position:relative;padding:0;height:30px;min-width:30px;text-align:center;font-size:11px;border:1px solid var(--line2)"><span style="position:absolute;inset:0;background:${cor(n)};opacity:${v ? (.08 + .5 * v / mx).toFixed(2) : 0}"></span><span style="position:relative;color:var(--ink)">${v || ''}</span></td>`).join('')}</tr>`; }).join('')}</table></div>`;
+  const feito = `<div class="scroll"><table class="tb"><tr><th>O que fez no CRM</th>${nomes.map(n => `<th>${esc(n)}</th>`).join('')}</tr>${Object.entries(h.feito).map(([k, v]) => `<tr><td>${esc(k)}</td>${v.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  const e = h.espera, esp = `<div class="scroll"><table class="tb"><tr><th>Lead da Ana chegou</th><th>Leads</th><th>Espera típica</th><th>Sem ação registrada</th></tr>${e.chegada.map(c => `<tr><td>${esc(c[0])}</td><td>${c[1]}</td><td>${hr(c[3])}</td><td>${c[2]}</td></tr>`).join('')}</table></div>`;
+  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Atuação no CRM por hora do dia · ${esc(ano)}</h2><div class="r" style="font-size:12px;color:var(--mute)">segunda a sexta · levantado do Emusys em ${esc(h.ate)}</div></div><div class="pn-b">${mapa}</div>
+    <div class="pn-b" style="font-size:13px;color:var(--soft);line-height:1.55"><b>É trabalho de dupla:</b> das ${h.matr.total} matrículas criadas, ${h.matr.duas} (${pc(h.matr.duas, h.matr.total)}%) passaram pelas duas antes de fechar. Mostra o que foi registrado no Emusys; conversa no WhatsApp, recepção, salas e planilhas não aparecem aqui.</div></div>
+    <div class="g c11" style="margin-bottom:16px"><div class="pn"><div class="pn-h"><h2>Quem faz o quê · ${esc(ano)}</h2></div>${feito}</div>
+    <div class="pn"><div class="pn-h"><h2>Quanto o lead espera · ${esc(ano)}</h2></div>${esp}<div class="pn-b" style="font-size:12.5px;color:var(--soft);line-height:1.55">Tempo até a primeira ação registrada por uma pessoa. Metade dos leads espera até <b>${hr(e.med)}</b>; ${pc(e.h24, e.n)}% têm ação em 24 horas e ${e.sem} de ${e.n} não têm nenhuma. As horas de escola fechada contam na espera. Quem responde no WhatsApp e só registra depois aparece com espera maior que a real.</div></div></div>`;
 }
 
 function secGeracao(R, ano, doAno, porPessoa, mn) {
@@ -1245,5 +1262,5 @@ function secGeracao(R, ano, doAno, porPessoa, mn) {
     </div>
     <div class="scroll"><table class="tb"><tr><th>Quem</th><th>Meses no ano</th><th>Matrículas</th><th>Por mês</th><th>Receita gerada/mês</th><th>Lucro gerado/mês</th><th>Custo/mês</th><th>Sobra/mês</th><th>Retorno</th></tr>
     ${linhas.map(l => `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${SEC_COR[l.n] || '#7C5CFF'};margin-right:7px"></i><b>${esc(l.n)}</b></td><td>${f1(l.meses)}</td><td>${l.mat}</td><td><b style="color:${l.cor}">${f1(l.mens)}</b></td><td>${brl(l.gera)}</td><td>${brl(l.lucro)}</td><td>${brl(custo)}</td><td>${brl(l.sobra)}</td><td>${f1(l.mult)}×</td></tr>`).join('')}</table></div>
-    <div class="pn-b" style="font-size:12px;color:var(--mute);line-height:1.55">Receita gerada = matrículas do mês × valor de vida do aluno (${brl(SEC.ltv)}). Lucro = receita × ${Math.round(SEC.margem * 100)}% (o que sobra depois do professor). Matrícula atribuída a quem atendeu o lead no Emusys. É uma estimativa pela média: não mostra o trabalho administrativo nem alunos que viriam de qualquer jeito.</div></div>`;
+    <div class="pn-b" style="font-size:12px;color:var(--mute);line-height:1.55">Receita gerada = matrículas do mês × valor de vida do aluno (${brl(SEC.ltv)}). Lucro = receita × ${Math.round(SEC.margem * 100)}% (o que sobra depois do professor). Matrícula atribuída a quem atendeu o lead no Emusys. As duas costumam atuar no mesmo aluno, então a divisão entre elas é aproximada. É uma estimativa pela média: não mostra o trabalho administrativo nem alunos que viriam de qualquer jeito.</div></div>`;
 }

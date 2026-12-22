@@ -64,8 +64,11 @@ function lerSecretaria() {
     equipe: (P.getProperty('SEC_EQUIPE') || '').split(',').map(function (x) { return x.trim(); }).filter(String),
     direcao: (P.getProperty('SEC_DIRECAO') || '').split(',').map(function (x) { return x.trim(); }).filter(String), nota: P.getProperty('SEC_NOTA') || '',
     custoPessoaMes: Number(P.getProperty('SEC_CUSTO_PESSOA_MES') || 0), margem: Number(P.getProperty('SEC_MARGEM') || 0), metaLucroMes: Number(P.getProperty('SEC_META_LUCRO_MES') || 0), inicioAna: P.getProperty('SEC_INICIO_ANA') || '' };
+  // SEC_HISTORICO: totais do histórico do CRM (JSON). A API não traz esse histórico; é levantado pela tela do Emusys.
+  var historico = null; try { historico = JSON.parse(P.getProperty('SEC_HISTORICO') || 'null'); } catch (e) { Logger.log('SEC_HISTORICO inválido: ' + e.message); }
+  Logger.log('Histórico do CRM: ' + (historico ? 'lido (até ' + historico.ate + ')' : 'não informado'));
   var resumo = { premissas: premissas, ltvAuto: ltvAuto, gerado: Utilities.formatDate(new Date(), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm") + '-03:00', totalLeads: leads.length, totalMatriculas: mats.length,
-    ana: SEC_ANA, horas: H, turnos: P.getProperty('SEC_TURNOS') || '', meses: M, matriculas: MM, motivos: motivos, pessoas: Object.keys(pessoas), estagios: Object.keys(estagiosTodos), usuarios: us.map(function (u) { return u.nome; }) };
+    ana: SEC_ANA, horas: H, historico: historico, turnos: P.getProperty('SEC_TURNOS') || '', meses: M, matriculas: MM, motivos: motivos, pessoas: Object.keys(pessoas), estagios: Object.keys(estagiosTodos), usuarios: us.map(function (u) { return u.nome; }) };
   var json = JSON.stringify(resumo);
   // Descoberta (só nomes de campos e formatos, sem dados pessoais): quais horários o lead traz além da criação.
   try {
