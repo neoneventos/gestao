@@ -1129,10 +1129,12 @@ async function secretaria() {
   const W = 1500, H = 300, x0 = 46, x1 = 1484, y0 = 30, y1 = 250, mx = Math.max(10, ...pilha.map(p => p.t)), bw = (x1 - x0) / Math.max(1, pilha.length);
   const y = v => y1 - v / mx * (y1 - y0);
   const iEntrada = SEC.entrada ? pilha.findIndex(p => p.m >= SEC.entrada) : -1;
+  const iAna = SEC.inicioAna ? pilha.findIndex(p => p.m >= SEC.inicioAna) : -1;
   const g1 = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Leads por mês, por quem registrou">
     ${[0, .25, .5, .75, 1].map(f => `<line x1="${x0}" x2="${x1}" y1="${y(mx * f)}" y2="${y(mx * f)}" stroke="var(--line)"/><text x="${x0 - 6}" y="${y(mx * f) + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${Math.round(mx * f)}</text>`).join('')}
     ${pilha.map((p, i) => { let acc = 0; return ordem.map(k => { const v = p.o[k] || 0; if (!v) return ''; const yy = y(acc + v), h = y(acc) - yy; acc += v; return `<rect x="${x0 + i * bw + 3}" y="${yy}" width="${bw - 6}" height="${h}" fill="${SEC_COR[k]}" rx="1.5"><title>${mn(p.m)} · ${k}: ${v} leads</title></rect>`; }).join('') + `<text x="${x0 + i * bw + bw / 2}" y="${y(p.t) - 4}" text-anchor="middle" font-size="10" fill="var(--soft)">${p.t}</text>` + (i % 3 === 0 || i === pilha.length - 1 ? `<text x="${x0 + i * bw + bw / 2}" y="${y1 + 16}" text-anchor="middle" font-size="11" fill="var(--mute)">${mn(p.m)}</text>` : ''); }).join('')}
     ${iEntrada > 0 ? `<line x1="${x0 + iEntrada * bw}" x2="${x0 + iEntrada * bw}" y1="${y0 - 6}" y2="${y1}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".55"/><text x="${x0 + iEntrada * bw + 6}" y="${y0 + 4}" font-size="11" fill="var(--soft)">entrada da Secretaria</text>` : ''}
+    ${iAna > 0 ? `<line x1="${x0 + iAna * bw}" x2="${x0 + iAna * bw}" y1="${y0 - 6}" y2="${y1}" stroke="#D97706" stroke-dasharray="4 4"/><text x="${x0 + iAna * bw - 6}" y="${y0 + 4}" text-anchor="end" font-size="11" fill="#D97706">início da Ana (IA)</text>` : ''}
   </svg><div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--soft);margin-top:6px">${ordem.map(k => `<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${SEC_COR[k]};margin-right:5px"></i>${k}</span>`).join('')}</div>`;
 
   // gráfico 2: leads que chegaram a Matriculados, mês a mês, ano anterior × ano escolhido
@@ -1153,7 +1155,7 @@ async function secretaria() {
   const HC = secHistorico(R, ano);
   M().innerHTML = header('Retorno da Secretaria', `Leads e matrículas do Emusys · só para a diretoria · atualizado em ${esc((R.gerado || '').replace(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}).*$/, '$3/$2/$1 às $4'))}`, sel) +
     `<div class="g kp kp4" style="margin-bottom:16px">
-      ${kpi('Custo anual estimado', SEC.custoAnual ? brl(SEC.custoAnual) : '—', SEC.custoAnual ? 'Secretaria · ' + esc(SEC.nota || 'estimativa') : 'informe SEC_CUSTO_ANUAL no Apps Script', '#64748B')}
+      ${kpi('Custo anual estimado', SEC.custoAnual ? brl(SEC.custoAnual) : '—', SEC.custoAnual ? (SEC.custoPessoaMes ? 'cerca de ' + brl(SEC.custoPessoaMes) + ' por mês cada uma · ' : 'Secretaria · ') + esc(SEC.nota || 'estimativa') : 'informe SEC_CUSTO_ANUAL no Apps Script', '#64748B')}
       ${kpi('Ponto de equilíbrio', equilibrio ? equilibrio + ' matrículas/ano' : '—', SEC.ltv ? (SEC.margem ? 'para cobrir o custo: cada matrícula deixa em média ' + brl(porMat) + ' para a escola' : 'custo ÷ valor de vida do aluno (' + brl(SEC.ltv) + (SEC.auto ? ', pago por quem saiu, do Emusys' : '') + ')') : 'informe SEC_LTV no Apps Script', '#3B3F8F')}
       ${kpi('Matriculados via leads', matA, (cA.matr >= cB.matr ? '+' : '') + (cA.matr - cB.matr) + ' sobre ' + noPer + anoAnt + ' (' + cB.matr + ')' + (cor ? ' · até ' + ddmm : '') + (R.anaPorOrigem ? ' · ' + soma(ano, x => x.matrAna || 0) + ' de leads que a Ana trouxe' : ''), '#0E8A5F')}
       ${kpi('Leads em ' + ano, leadsA, (cB.leads ? (cA.leads >= cB.leads ? '+' : '') + pc(cA.leads - cB.leads, cB.leads) + '% sobre ' + noPer + anoAnt + ' (' + cB.leads + ')' + (cor ? ' · até ' + ddmm : '') : '—') + (R.anaPorOrigem ? ' · ' + pc(soma(ano, x => x.ana), leadsA) + '% trazidos pela Ana (IA)' : ''), '#7C5CFF')}
@@ -1187,30 +1189,40 @@ async function secretaria() {
 
 // Quanto cada pessoa da Secretaria gera: matrículas que ela fechou × valor de vida do aluno × margem (o que sobra depois do professor),
 // comparado ao custo mensal dela. Mesma lógica que a direção usa para professores (gera × recebe).
-// Metas da Secretaria como equipe (as duas atuam nos mesmos alunos). O lucro desejado é escolhido na tela.
+// Quanto cada uma gera por mês (como nos professores) e a meta para o lucro desejado, escolhido na tela.
 function secMetaDados(R, ano, meses, porPessoa) {
-  const eq = (SEC.equipe || []).map(n => String(n).split(' ')[0]), n = eq.length;
-  if (!n || !SEC.ltv || !SEC.margem || !SEC.custoPessoaMes || (SEC.entrada && ano < SEC.entrada.slice(0, 4))) return null;
+  const eq = (SEC.equipe || []).map(n => String(n).split(' ')[0]);
+  if (!eq.length || !SEC.ltv || !SEC.margem || !SEC.custoPessoaMes || (SEC.entrada && ano < SEC.entrada.slice(0, 4))) return null;
   const atual = new Date().toISOString().slice(0, 7), ms = meses.filter(m => m.startsWith(ano) && (!SEC.entrada || m >= SEC.entrada));
-  const cheios = ms.filter(m => m !== atual).length, qt = cheios + (ms.includes(atual) ? new Date().getDate() / 30 : 0);
-  const tot = c => { const o = porPessoa(ano, c); return eq.reduce((t, k) => t + (o[k] || 0), 0); }, matr = tot('matr'), atend = tot('atende');
-  return { n, ano, custo: SEC.custoPessoaMes, porAluno: SEC.ltv * SEC.margem, feito: cheios ? matr / qt : null, conv: cheios && atend ? matr / atend : null, leads: cheios ? atend / qt : null };
+  const matr = porPessoa(ano, 'matr'), atend = porPessoa(ano, 'atende');
+  const pessoas = eq.map(n => {
+    const at = ms.filter(m => ['criou', 'atende', 'matr'].some(c => Object.keys(R.meses[m][c] || {}).some(k => secNome(k) === n))), cheios = at.filter(m => m !== atual).length;
+    const qt = cheios + (at.includes(atual) ? new Date().getDate() / 30 : 0);
+    return { n, ok: cheios > 0, mens: cheios ? (matr[n] || 0) / qt : 0, leads: cheios ? (atend[n] || 0) / qt : 0 };
+  }).filter(x => x.ok);
+  const sm = eq.reduce((t, n) => t + (matr[n] || 0), 0), sa = eq.reduce((t, n) => t + (atend[n] || 0), 0);
+  return { ano, pessoas, custo: SEC.custoPessoaMes, porAluno: SEC.ltv * SEC.margem, conv: sa ? sm / sa : null };
 }
+const secF1 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 function secMetaCalc(D, lucro) {
-  const f1 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), min = D.n * D.custo / D.porAluno, alvo = D.n * (D.custo + lucro) / D.porAluno, mx = Math.max(D.feito || 0, min, alvo);
-  const barra = (l, v, c) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft)"><span>${l}</span><b style="color:var(--ink)">${f1(v)} por mês</b></div><div style="height:12px;background:var(--line2);border-radius:6px;overflow:hidden"><div style="height:100%;width:${100 * v / mx}%;background:${c};border-radius:6px"></div></div></div>`;
-  const sobra = D.feito == null ? null : Math.round(D.feito * D.porAluno / D.n - D.custo), r1 = v => Math.round(v * 10) / 10, falta = D.feito == null ? null : r1(r1(alvo) - r1(D.feito));
-  const txt = D.feito == null ? `Para sobrar ${brl(lucro)} por pessoa, a equipe precisa de <b>${f1(alvo)} matrículas por mês</b>. A média de ${esc(D.ano)} aparece quando houver um mês completo.`
-    : `Para sobrar ${brl(lucro)} por pessoa, a equipe precisa de <b>${f1(alvo)} matrículas por mês</b>. ${falta > 0.05 ? `Faltam <b>${f1(falta)}</b> por mês.` : 'O ritmo atual <b>já alcança essa meta</b>.'} Somando tudo o que elas atenderam em ${esc(D.ano)}, ${sobra >= 0 ? `sobram ${brl(sobra)}` : `faltam ${brl(-sobra)} para cobrir o custo`} por pessoa, por mês.${D.conv && falta > 0.05 ? ` Mantendo a conversão de ${Math.round(D.conv * 100)}%, seriam cerca de ${Math.round(alvo / D.conv)} leads atendidos por mês (hoje, ${Math.round(D.leads)}).` : ''}`;
-  return `${D.feito == null ? '' : barra('Média de ' + esc(D.ano), D.feito, '#0E8A5F')}${barra('Mínimo para cobrir o custo', min, '#64748B')}${barra('Meta para o lucro desejado', alvo, '#7C5CFF')}<div style="font-size:13px;color:var(--soft);line-height:1.55;margin-top:10px">${txt}</div>`;
+  const r1 = v => Math.round(v * 10) / 10, min = D.custo / D.porAluno, alvo = (D.custo + lucro) / D.porAluno, mx = Math.max(alvo, min, ...D.pessoas.map(x => x.mens));
+  const barra = (l, v, c) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft)"><span>${l}</span><b style="color:var(--ink)">${secF1(v)} por mês</b></div><div style="height:12px;background:var(--line2);border-radius:6px;overflow:hidden"><div style="height:100%;width:${100 * v / mx}%;background:${c};border-radius:6px"></div></div></div>`;
+  const falta = D.pessoas.map(x => ({ n: x.n, f: r1(r1(alvo) - r1(x.mens)) })), quem = falta.filter(x => x.f > 0), ja = falta.filter(x => x.f <= 0).map(x => esc(x.n));
+  const txt = [`Para sobrar ${brl(lucro)}, cada uma precisa de <b>${secF1(alvo)} matrículas por mês</b>.`,
+    ja.length ? `${ja.join(' e ')} já ${ja.length > 1 ? 'alcançam' : 'alcança'} essa meta.` : '',
+    quem.length ? `${quem.map((x, k) => `${k ? '' : quem.length > 1 || x.f !== 1 ? 'Faltam ' : 'Falta '}<b>${secF1(x.f)}</b> para a ${esc(x.n)}`).join(' e ')}.` : '',
+    quem.length && D.conv ? `Mantendo a conversão de ${Math.round(D.conv * 100)}%, seriam cerca de ${Math.round(alvo / D.conv)} leads atendidos por mês cada uma (hoje, ${D.pessoas.map(x => `${esc(x.n)} ${Math.round(x.leads)}`).join(' e ')}).` : ''].filter(Boolean).join(' ');
+  return `${D.pessoas.map(x => barra(esc(x.n), x.mens, SEC_COR[x.n])).join('')}${barra('Mínimo para cobrir o custo, cada uma', min, '#64748B')}${barra('Meta para o lucro desejado, cada uma', alvo, '#0E8A5F')}<div style="font-size:13px;color:var(--soft);line-height:1.55;margin-top:10px">${txt}</div>`;
 }
 function secMetas(R, ano, meses, porPessoa) {
   const D = secMetaDados(R, ano, meses, porPessoa); S.secMeta = D; if (!D) return '';
-  const v = SEC.metaLucroMes || 0;
-  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Matrículas da equipe por mês · ${esc(ano)}</h2><div class="r" style="font-size:12px;color:var(--mute)">as duas juntas</div></div><div class="pn-b">
+  const v = SEC.metaLucroMes || 0, bola = n => `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${SEC_COR[n]};margin-right:7px"></i>`;
+  const tab = D.pessoas.length ? `<div class="scroll"><table class="tb"><tr><th>Por mês</th><th>Matrículas</th><th>Receita gerada</th><th>Fica com a escola</th><th>Custo</th><th>Sobra</th></tr>${D.pessoas.map(x => { const sb = x.mens * D.porAluno - D.custo; return `<tr><td style="white-space:nowrap">${bola(x.n)}<b>${esc(x.n)}</b></td><td>${secF1(x.mens)}</td><td>${brl(Math.round(x.mens * SEC.ltv))}</td><td>${brl(Math.round(x.mens * D.porAluno))}</td><td>${brl(D.custo)}</td><td><b style="color:var(--${sb >= 0 ? 'ok' : 'bad'})">${brl(Math.round(sb))}</b></td></tr>`; }).join('')}</table></div>
+    <div class="pn-b" style="font-size:12.5px;color:var(--mute);line-height:1.55;padding-bottom:0">Receita gerada = matrículas × ${brl(SEC.ltv)}, o que um aluno paga em média enquanto fica. Fica com a escola = ${Math.round(SEC.margem * 100)}%, depois do professor. <b>Leia como estimativa:</b> conta toda matrícula de lead que ela atendeu, inclusive de quem viria de qualquer jeito, e as duas costumam atuar no mesmo aluno. Por isso, a soma é maior que o saldo do quadro de cima, que só conta o que passou do último ano sem elas.</div>`
+    : `<div class="pn-b" style="font-size:13px;color:var(--mute);padding-bottom:0">Os valores de cada uma aparecem quando ${esc(ano)} tiver um mês completo. Para ver o ano passado, troque o ano no seletor.</div>`;
+  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Quanto cada uma gera por mês · ${esc(ano)}</h2></div>${tab}<div class="pn-b">
     <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px"><label for="secLucro" style="font-size:13px;font-weight:600">Lucro desejado por mês, por pessoa: R$</label><input id="secLucro" class="fin" type="number" inputmode="numeric" min="0" max="100000" step="500" value="${v}" style="width:120px"><button class="btn" id="secLucroSv" style="display:none">Salvar para a diretoria</button><span id="secLucroMsg" style="font-size:12px;color:var(--mute)">Mude o valor e a meta recalcula na hora.</span></div>
-    <div id="secMetaOut">${secMetaCalc(D, v)}</div>
-    <div style="font-size:12.5px;color:var(--mute);line-height:1.55;margin-top:8px"><b>Por que este lucro é maior que o do quadro de cima?</b> Aqui entra toda matrícula que elas atenderam, inclusive de quem viria de qualquer jeito. Lá, só o que passou do último ano sem elas. Para saber se a Secretaria se paga, use o de cima; este serve para acompanhar a meta.</div></div></div>`;
+    <div id="secMetaOut">${secMetaCalc(D, v)}</div></div></div>`;
 }
 function secMetaLigar() {
   const i = $('#secLucro'), b = $('#secLucroSv'), msg = $('#secLucroMsg'); if (!i || !S.secMeta) return;
