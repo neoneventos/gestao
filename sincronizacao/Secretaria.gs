@@ -14,7 +14,7 @@ function lerSecretaria() {
 
   var leads = paginar2_('leads', {}, 120);
   if (!leads.completo) throw new Error('Leitura dos leads incompleta (' + (leads.erro || 'limite de páginas') + '). Nada foi gravado.');
-  var M = {}, pessoas = {}, motivos = {}, estagiosTodos = {}, H = {}, horaFmt = {};
+  var M = {}, pessoas = {}, motivos = {}, estagiosTodos = {}, H = {}, horaFmt = {}, origens = {};
   // Mapa de chegada: por ano, dia da semana (0=domingo) e hora. Só contagens.
   function hora_(txt) {
     var r = String(txt || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); if (!r) return null;
@@ -28,6 +28,7 @@ function lerSecretaria() {
     var criador = (cid === 0 || cid === '0' || !l.criado_por || !l.criado_por.nome) ? SEC_ANA : l.criado_por.nome;
     var atend = l.nome_atendente || '';
     var est = (l.estagio_funil && l.estagio_funil.nome) || 'Sem estágio';
+    var org = String(l.origem || '?').toLowerCase(), ko = m.slice(0, 4) + ' ' + org + (criador === SEC_ANA ? ' / sem usuário' : ' / com usuário'); origens[ko] = (origens[ko] || 0) + 1;
     o.leads++; if (criador === SEC_ANA) o.ana++; if (!atend) o.semDono++;
     var hr = hora_(l.data_hora_criacao);
     if (hr) {
@@ -55,6 +56,7 @@ function lerSecretaria() {
     if (/matriculad/i.test((l.estagio_funil && l.estagio_funil.nome) || '')) a.matr++;
   });
   var corte = { ano: anoC, ate: ontem, dias: Math.round((Date.UTC(+anoC, +ontem.slice(5, 7) - 1, +ontem.slice(8, 10)) - Date.UTC(+anoC, 0, 1)) / 864e5) + 1, anos: anosC };
+  Logger.log('Origem dos leads × quem criou: ' + JSON.stringify(origens));
   Logger.log('Mesmo período (até ' + ontem + '): ' + JSON.stringify(anosC));
 
   var mats = paginar2_('matriculas', {}, 40);
