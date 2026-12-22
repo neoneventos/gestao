@@ -140,6 +140,7 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 - Mostra leads e matrículas do Emusys por mês e por quem registrou (cada pessoa da Secretaria, a Ana/IA e a direção), leads sem atendente, motivos de arquivamento e se a Secretaria se paga pelo ponto de equilíbrio.
 - Atualiza sozinho uma vez por dia, por volta das 6h da manhã.
 - O valor de vida do aluno (LTV) é calculado do Emusys todo dia: ticket médio × permanência dos últimos 12 meses, com base nas faturas pagas e nas matrículas. Também mostra a receita recebida por mês.
+- No ano em andamento, as comparações usam o mesmo período dos outros anos (até o dia de ontem). "A Secretaria se paga?" compara sempre com o último ano sem a Secretaria e só dá resposta depois de 90 dias do ano.
 - O quadro "Quando os leads chegam pela Ana" mostra, por dia da semana e hora, os leads registrados pela IA, e quanto chegou em cada turno ou fora do expediente. Lead cadastrado pela equipe não entra, porque o horário é o do cadastro.
 - "Atuação no CRM", "Quem faz o quê" e "Quanto o lead espera" vêm do histórico do CRM do Emusys. Esses três estão em teste (selo TESTE) e não atualizam sozinhos: cada varredura vale 30 dias, e o aviso acima deles mostra a data da última, a da próxima e se já venceu (verde = em dia, laranja = faltam 7 dias ou menos, vermelho = vencido).
 - "Campo atendente vazio" é falta de preenchimento no Emusys, não quer dizer que ninguém atendeu.

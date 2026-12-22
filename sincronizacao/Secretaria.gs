@@ -46,6 +46,17 @@ function lerSecretaria() {
     pessoas[criador] = 1; if (atend) pessoas[atend] = 1;
   });
 
+  // Mesmo período de cada ano: totais de 1º de janeiro até o dia de ontem (dia/mês), para comparar um ano em andamento com os anteriores.
+  var ontem = Utilities.formatDate(new Date(Date.now() - 864e5), 'America/Sao_Paulo', 'yyyy-MM-dd'), anoC = ontem.slice(0, 4), anosC = {};
+  anosC[anoC] = { leads: 0, matr: 0 };
+  leads.forEach(function (l) {
+    var d = String(l.data_hora_criacao || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d.slice(5) > ontem.slice(5)) return;
+    var a = anosC[d.slice(0, 4)] = anosC[d.slice(0, 4)] || { leads: 0, matr: 0 }; a.leads++;
+    if (/matriculad/i.test((l.estagio_funil && l.estagio_funil.nome) || '')) a.matr++;
+  });
+  var corte = { ano: anoC, ate: ontem, dias: Math.round((Date.UTC(+anoC, +ontem.slice(5, 7) - 1, +ontem.slice(8, 10)) - Date.UTC(+anoC, 0, 1)) / 864e5) + 1, anos: anosC };
+  Logger.log('Mesmo período (até ' + ontem + '): ' + JSON.stringify(anosC));
+
   var mats = paginar2_('matriculas', {}, 40);
   if (!mats.completo) throw new Error('Leitura das matrículas incompleta. Nada foi gravado.');
   var MM = {};
@@ -68,7 +79,7 @@ function lerSecretaria() {
   var historico = null; try { historico = JSON.parse(P.getProperty('SEC_HISTORICO') || 'null'); } catch (e) { Logger.log('SEC_HISTORICO inválido: ' + e.message); }
   Logger.log('Histórico do CRM: ' + (historico ? 'lido (até ' + historico.ate + ')' : 'não informado'));
   var resumo = { premissas: premissas, ltvAuto: ltvAuto, gerado: Utilities.formatDate(new Date(), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm") + '-03:00', totalLeads: leads.length, totalMatriculas: mats.length,
-    ana: SEC_ANA, horas: H, historico: historico, turnos: P.getProperty('SEC_TURNOS') || '', meses: M, matriculas: MM, motivos: motivos, pessoas: Object.keys(pessoas), estagios: Object.keys(estagiosTodos), usuarios: us.map(function (u) { return u.nome; }) };
+    ana: SEC_ANA, horas: H, historico: historico, corte: corte, turnos: P.getProperty('SEC_TURNOS') || '', meses: M, matriculas: MM, motivos: motivos, pessoas: Object.keys(pessoas), estagios: Object.keys(estagiosTodos), usuarios: us.map(function (u) { return u.nome; }) };
   var json = JSON.stringify(resumo);
   // Descoberta (só nomes de campos e formatos, sem dados pessoais): quais horários o lead traz além da criação.
   try {

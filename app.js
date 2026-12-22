@@ -1097,15 +1097,23 @@ async function secretaria() {
   if (!isAdmin()) { M().innerHTML = '<div class="pn empty" style="padding:40px">Esta página é só da diretoria.</div>'; return; }
   carregando(); try { await carregarSecretaria(); } catch (e) { return erro(e); }
   const R = S.sec, meses = Object.keys(R.meses || {}).sort(), anoAt = new Date().getFullYear(); const ordem = secPreparar(R);
-  S.secAno = S.secAno || String(anoAt); const ano = S.secAno, anoAnt = String(+ano - 1);
+  if (!S.secAno) S.secAno = meses.some(m => m.startsWith(String(anoAt))) ? String(anoAt) : meses[meses.length - 1].slice(0, 4);
+  const ano = S.secAno, anoAnt = String(+ano - 1);
   const doAno = a => meses.filter(m => m.startsWith(a));
   const soma = (a, f) => doAno(a).reduce((t, m) => t + f(R.meses[m]), 0);
   const porPessoa = (a, campo) => { const o = {}; doAno(a).forEach(m => Object.entries(R.meses[m][campo] || {}).forEach(([k, v]) => { const n = secNome(k); o[n] = (o[n] || 0) + v; })); return o; };
-  const leadsA = soma(ano, x => x.leads), leadsB = soma(anoAnt, x => x.leads);
-  const matA = soma(ano, x => x.matriculados), matB = soma(anoAnt, x => x.matriculados);
+  const leadsA = soma(ano, x => x.leads);
+  const matA = soma(ano, x => x.matriculados);
   const anaA = soma(ano, x => x.ana);
   const ult3 = meses.slice(-3), semDono3 = ult3.reduce((t, m) => t + R.meses[m].semDono, 0), leads3 = ult3.reduce((t, m) => t + R.meses[m].leads, 0);
-  const porMat = SEC.ltv * (SEC.margem || 1), equilibrio = SEC.custoAnual && SEC.ltv ? Math.ceil(SEC.custoAnual / porMat) : 0, ganho = matA - matB;
+  const porMat = SEC.ltv * (SEC.margem || 1), equilibrio = SEC.custoAnual && SEC.ltv ? Math.ceil(SEC.custoAnual / porMat) : 0;
+  // Ano em andamento: compara o mesmo período dos outros anos (R.corte = totais de cada ano até o mesmo dia e mês, contando até ontem)
+  const cor = R.corte && String(R.corte.ano) === ano && R.corte.anos && R.corte.anos[ano] ? R.corte : null;
+  const per = a => cor ? (cor.anos[a] || { leads: 0, matr: 0 }) : { leads: soma(a, x => x.leads), matr: soma(a, x => x.matriculados) };
+  const cA = per(ano), cB = per(anoAnt), ddmm = cor ? cor.ate.slice(8, 10) + '/' + cor.ate.slice(5, 7) : '', noPer = cor ? 'o mesmo período de ' : '';
+  // "Se paga?" compara com o último ano SEM a Secretaria, senão, a partir do 2º ano delas, o ganho seria sempre perto de zero
+  const anoEnt = +(SEC.entrada || '').slice(0, 4) || 0, semSec = anoEnt && +ano < anoEnt, anoBase = anoEnt && +ano >= anoEnt ? String(anoEnt - 1) : anoAnt;
+  const ganho = cA.matr - per(anoBase).matr, dias = cor ? cor.dias : 365, equilP = Math.ceil(equilibrio * Math.min(1, dias / 365)), cedo = cor && dias < 90;
   const mn = m => { const [a, b] = m.split('-'); return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+b - 1] + '/' + a.slice(2); };
   const pc = (a, b) => b ? Math.round(100 * a / b) : 0;
   const kpi = (l, v, d, c) => `<div class="pn kpi" style="--c:${c}"><div class="l">${l}</div><div class="n">${v}</div><div class="d">${d}</div></div>`;
@@ -1144,15 +1152,15 @@ async function secretaria() {
     `<div class="g kp kp6" style="margin-bottom:16px">
       ${kpi('Custo anual estimado', SEC.custoAnual ? brl(SEC.custoAnual) : '—', SEC.custoAnual ? 'Secretaria · ' + esc(SEC.nota || 'estimativa') : 'informe SEC_CUSTO_ANUAL no Apps Script', '#64748B')}
       ${kpi('Ponto de equilíbrio', equilibrio ? equilibrio + ' matrículas/ano' : '—', SEC.ltv ? (SEC.margem ? 'custo ÷ lucro por matrícula (' + brl(porMat) + ': ' + brl(SEC.ltv) + ' de valor de vida × ' + Math.round(SEC.margem * 100) + '% que fica com a escola)' : 'custo ÷ valor de vida do aluno (' + brl(SEC.ltv) + (SEC.auto ? ', pago por quem saiu, do Emusys' : '') + ')') : 'informe SEC_LTV no Apps Script', '#3B3F8F')}
-      ${kpi('Leads em ' + ano, leadsA, (leadsB ? (leadsA >= leadsB ? '+' : '') + pc(leadsA - leadsB, leadsB) + '% sobre ' + anoAnt + ' (' + leadsB + ')' : '—'), '#7C5CFF')}
-      ${kpi('Matriculados via leads', matA, (ganho >= 0 ? '+' : '') + ganho + ' sobre ' + anoAnt + ' (' + matB + ')', '#0E8A5F')}
+      ${kpi('Leads em ' + ano, leadsA, (cB.leads ? (cA.leads >= cB.leads ? '+' : '') + pc(cA.leads - cB.leads, cB.leads) + '% sobre ' + noPer + anoAnt + ' (' + cB.leads + ')' + (cor ? ' · até ' + ddmm : '') : '—'), '#7C5CFF')}
+      ${kpi('Matriculados via leads', matA, (cA.matr >= cB.matr ? '+' : '') + (cA.matr - cB.matr) + ' sobre ' + noPer + anoAnt + ' (' + cB.matr + ')' + (cor ? ' · até ' + ddmm : ''), '#0E8A5F')}
       ${kpi('Leads da Ana (IA)', pc(anaA, leadsA) + '%', anaA + ' leads entraram pela Ana em ' + ano, '#0891B2')}
       ${kpi('Campo atendente vazio', pc(semDono3, leads3) + '%', semDono3 + ' de ' + leads3 + ' nos últimos 3 meses · não quer dizer que ninguém atendeu', semDono3 / Math.max(1, leads3) > .3 ? '#C0262D' : '#D97706')}
     </div>
     <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>A Secretaria se paga?</h2></div><div class="pn-b">
       <div style="display:flex;gap:28px;align-items:center;flex-wrap:wrap">
-        <div style="flex:1;min-width:260px">${[['Matriculados a mais que ' + anoAnt, Math.max(0, ganho), '#0E8A5F'], ['Ponto de equilíbrio', equilibrio, '#64748B']].map(([l, v, c]) => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft)"><span>${l}</span><b style="color:var(--ink)">${v}</b></div><div style="height:12px;background:var(--line2);border-radius:6px;overflow:hidden"><div style="height:100%;width:${Math.min(100, 100 * v / Math.max(equilibrio, ganho, 1))}%;background:${c};border-radius:6px"></div></div></div>`).join('')}</div>
-        <div style="flex:1.3;min-width:280px;font-size:13px;color:var(--soft);line-height:1.55">${!equilibrio ? 'Informe o custo anual e o LTV nas Propriedades do script para calcular.' : ganho >= equilibrio ? `<b style="color:var(--ok)">${ganho >= equilibrio * 1.25 ? 'Sim, com folga.' : 'Sim, com pouca folga.'}</b> Em ${ano}, ${ganho} leads a mais que em ${anoAnt} chegaram a matrícula; a Secretaria precisa de ${equilibrio} por ano para se pagar${SEC.margem ? ', contando só o que sobra depois do professor' : ''}.` : `<b style="color:var(--warn)">Ainda não, pelo critério de matrículas.</b> Em ${ano}, ${ganho} matriculados a mais que em ${anoAnt}; o ponto de equilíbrio é ${equilibrio}.`} Nem todo o ganho é só delas: a Ana, o marketing e os eventos também trazem alunos. Retenção e o tempo liberado da direção não entram nesta conta.</div>
+        <div style="flex:1;min-width:260px">${[['Matriculados a mais que ' + anoBase + (cor ? ', até ' + ddmm : ''), Math.max(0, ganho), '#0E8A5F'], ['Ponto de equilíbrio' + (cor ? ' até ' + ddmm : ''), equilP, '#64748B']].map(([l, v, c]) => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft)"><span>${l}</span><b style="color:var(--ink)">${v}</b></div><div style="height:12px;background:var(--line2);border-radius:6px;overflow:hidden"><div style="height:100%;width:${Math.min(100, 100 * v / Math.max(equilP, ganho, 1))}%;background:${c};border-radius:6px"></div></div></div>`).join('')}</div>
+        <div style="flex:1.3;min-width:280px;font-size:13px;color:var(--soft);line-height:1.55">${!equilibrio ? 'Informe o custo anual e o LTV nas Propriedades do script para calcular.' : semSec ? `Em ${ano} a Secretaria ainda não tinha começado, então a conta não se aplica a este ano.` : cedo ? `<b style="color:var(--ink)">Ainda é cedo para dizer.</b> São só ${dias} dias de ${ano}, e um lead novo leva um tempo até virar matrícula. A resposta aparece depois de 90 dias. Por enquanto: ${ganho >= 0 ? '+' : ''}${ganho} matriculados sobre o mesmo período de ${anoBase}, o último ano sem a Secretaria.` : ganho >= equilP ? `<b style="color:var(--ok)">${ganho >= equilP * 1.25 ? 'Sim, com folga.' : 'Sim, com pouca folga.'}</b> Em ${ano}${cor ? ' (até ' + ddmm + ')' : ''}, ${ganho} leads a mais que ${cor ? 'no mesmo período de ' : 'em '}${anoBase}, o último ano sem a Secretaria, chegaram a matrícula. Para se pagar${cor ? ' nesse período' : ''}, ela precisa de ${equilP}${SEC.margem ? ', contando só o que sobra depois do professor' : ''}${cor ? ` (${equilibrio} no ano inteiro)` : ''}.` : `<b style="color:var(--warn)">Ainda não, pelo critério de matrículas.</b> Em ${ano}${cor ? ' (até ' + ddmm + ')' : ''}, ${ganho >= 0 ? ganho + ' matriculados a mais' : -ganho + ' matriculados a menos'} que ${cor ? 'no mesmo período de ' : 'em '}${anoBase}; o ponto de equilíbrio ${cor ? 'do período ' : ''}é ${equilP}.`} Nem todo o ganho é só delas: a Ana, o marketing e os eventos também trazem alunos. Retenção e o tempo liberado da direção não entram nesta conta.</div>
       </div></div></div>
     ${secGeracao(R, ano, doAno, porPessoa, mn)}
     ${secHoras(R, ano)}
@@ -1263,6 +1271,7 @@ function secGeracao(R, ano, doAno, porPessoa, mn) {
     const cor = mens >= (metaL || meta0 * 2) ? 'var(--ok)' : mens >= meta0 ? 'var(--warn)' : 'var(--bad)';
     return { n, idx, meses, mat, mens, gera, lucro, sobra, mult, cor };
   });
+  if (ano === atual.slice(0, 4) && ms.filter(m => m !== atual).length < 1) return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Quanto cada uma gera por mês · ${ano}</h2></div><div class="pn-b" style="font-size:13px;color:var(--mute)">Aparece quando ${ano} tiver um mês completo: com poucos dias, a média por mês engana. Para ver o ano passado, troque o ano no seletor.</div></div>`;
   const f1 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Quanto cada uma gera por mês · ${ano}</h2><div class="r" style="font-size:12px;color:var(--mute)">custo de ${brl(custo)} por mês cada</div></div>
     <div class="g kp kp4" style="padding:14px 16px 4px;gap:12px">${linhas.map(l => `<div class="pn kpi" style="--c:${SEC_COR[l.n] || '#7C5CFF'}"><div class="l">${esc(l.n)}</div><div class="n">${brl(l.lucro)}</div><div class="d">lucro gerado por mês · ${f1(l.mult)}× o custo<br>${f1(l.mens)} matrículas/mês · sobra ${brl(l.sobra)}</div></div>`).join('')}
