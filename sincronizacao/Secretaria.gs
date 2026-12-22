@@ -14,21 +14,23 @@ function lerSecretaria() {
 
   var leads = paginar2_('leads', {}, 120);
   if (!leads.completo) throw new Error('Leitura dos leads incompleta (' + (leads.erro || 'limite de páginas') + '). Nada foi gravado.');
-  var M = {}, pessoas = {}, motivos = {}, estagiosTodos = {}, H = {}, horaFmt = {}, origens = {};
+  var M = {}, pessoas = {}, motivos = {}, estagiosTodos = {}, H = {}, horaFmt = {};
   // Mapa de chegada: por ano, dia da semana (0=domingo) e hora. Só contagens.
   function hora_(txt) {
     var r = String(txt || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); if (!r) return null;
     var d = new Date(+r[1], +r[2] - 1, +r[3]);
     return { ano: r[1], dia: d.getDay(), h: +r[4] };
   }
-  function mes(m) { return M[m] = M[m] || { leads: 0, ana: 0, semDono: 0, matriculados: 0, arquivados: 0, abandonados: 0, criou: {}, atende: {}, matr: {}, estagio: {} }; }
+  function mes(m) { return M[m] = M[m] || { leads: 0, ana: 0, semDono: 0, matriculados: 0, matrAna: 0, arquivados: 0, abandonados: 0, criou: {}, atende: {}, matr: {}, estagio: {} }; }
   leads.forEach(function (l) {
     var m = mes2_(l.data_hora_criacao); if (m === '?') return;
     var o = mes(m), cid = l.criado_por ? l.criado_por.id : null;
-    var criador = (cid === 0 || cid === '0' || !l.criado_por || !l.criado_por.nome) ? SEC_ANA : l.criado_por.nome;
+    // Quem trouxe o lead: origem "api" = Ana (IA), mesmo que o Emusys depois troque o usuário para quem mexeu nele.
+    var usuario = (cid === 0 || cid === '0' || !l.criado_por || !l.criado_por.nome) ? '' : l.criado_por.nome;
+    var org = String(l.origem || '?').toLowerCase(), daAna = org === 'api';
+    var criador = daAna ? SEC_ANA : (usuario || 'Sem registro');
     var atend = l.nome_atendente || '';
     var est = (l.estagio_funil && l.estagio_funil.nome) || 'Sem estágio';
-    var org = String(l.origem || '?').toLowerCase(), ko = m.slice(0, 4) + ' ' + org + (criador === SEC_ANA ? ' / sem usuário' : ' / com usuário'); origens[ko] = (origens[ko] || 0) + 1;
     o.leads++; if (criador === SEC_ANA) o.ana++; if (!atend) o.semDono++;
     var hr = hora_(l.data_hora_criacao);
     if (hr) {
@@ -40,7 +42,7 @@ function lerSecretaria() {
     o.criou[criador] = (o.criou[criador] || 0) + 1;
     if (atend) o.atende[atend] = (o.atende[atend] || 0) + 1;
     o.estagio[est] = (o.estagio[est] || 0) + 1; estagiosTodos[est] = 1;
-    if (/matriculad/i.test(est)) { o.matriculados++; var resp = atend || criador; o.matr[resp] = (o.matr[resp] || 0) + 1; }
+    if (/matriculad/i.test(est)) { o.matriculados++; if (daAna) o.matrAna++; var resp = atend || usuario || criador; o.matr[resp] = (o.matr[resp] || 0) + 1; }
     if (l.status === 'arquivado') o.arquivados++;
     if (l.status === 'abandonado') o.abandonados++;
     if (l.arquivamento && l.arquivamento.motivo_nome) { var a = m.slice(0, 4); motivos[a] = motivos[a] || {}; motivos[a][l.arquivamento.motivo_nome] = (motivos[a][l.arquivamento.motivo_nome] || 0) + 1; }
@@ -56,7 +58,8 @@ function lerSecretaria() {
     if (/matriculad/i.test((l.estagio_funil && l.estagio_funil.nome) || '')) a.matr++;
   });
   var corte = { ano: anoC, ate: ontem, dias: Math.round((Date.UTC(+anoC, +ontem.slice(5, 7) - 1, +ontem.slice(8, 10)) - Date.UTC(+anoC, 0, 1)) / 864e5) + 1, anos: anosC };
-  Logger.log('Origem dos leads × quem criou: ' + JSON.stringify(origens));
+  var resAna = {}; Object.keys(M).forEach(function (m) { var a = m.slice(0, 4), r = resAna[a] = resAna[a] || { leads: 0, daAna: 0, matr: 0, matrAna: 0 }; r.leads += M[m].leads; r.daAna += M[m].ana; r.matr += M[m].matriculados; r.matrAna += M[m].matrAna; });
+  Logger.log('Leads e matrículas vindos da Ana, por ano: ' + JSON.stringify(resAna));
   Logger.log('Mesmo período (até ' + ontem + '): ' + JSON.stringify(anosC));
 
   var mats = paginar2_('matriculas', {}, 40);
@@ -81,7 +84,7 @@ function lerSecretaria() {
   var historico = null; try { historico = JSON.parse(P.getProperty('SEC_HISTORICO') || 'null'); } catch (e) { Logger.log('SEC_HISTORICO inválido: ' + e.message); }
   Logger.log('Histórico do CRM: ' + (historico ? 'lido (até ' + historico.ate + ')' : 'não informado'));
   var resumo = { premissas: premissas, ltvAuto: ltvAuto, gerado: Utilities.formatDate(new Date(), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm") + '-03:00', totalLeads: leads.length, totalMatriculas: mats.length,
-    ana: SEC_ANA, horas: H, historico: historico, corte: corte, turnos: P.getProperty('SEC_TURNOS') || '', meses: M, matriculas: MM, motivos: motivos, pessoas: Object.keys(pessoas), estagios: Object.keys(estagiosTodos), usuarios: us.map(function (u) { return u.nome; }) };
+    ana: SEC_ANA, anaPorOrigem: true, horas: H, historico: historico, corte: corte, turnos: P.getProperty('SEC_TURNOS') || '', meses: M, matriculas: MM, motivos: motivos, pessoas: Object.keys(pessoas), estagios: Object.keys(estagiosTodos), usuarios: us.map(function (u) { return u.nome; }) };
   var json = JSON.stringify(resumo);
   // Descoberta (só nomes de campos e formatos, sem dados pessoais): quais horários o lead traz além da criação.
   try {
