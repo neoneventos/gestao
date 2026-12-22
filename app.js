@@ -1104,8 +1104,6 @@ async function secretaria() {
   const porPessoa = (a, campo) => { const o = {}; doAno(a).forEach(m => Object.entries(R.meses[m][campo] || {}).forEach(([k, v]) => { const n = secNome(k); o[n] = (o[n] || 0) + v; })); return o; };
   const leadsA = soma(ano, x => x.leads);
   const matA = soma(ano, x => x.matriculados);
-  const anaA = soma(ano, x => x.ana);
-  const ult3 = meses.slice(-3), semDono3 = ult3.reduce((t, m) => t + R.meses[m].semDono, 0), leads3 = ult3.reduce((t, m) => t + R.meses[m].leads, 0);
   const porMat = SEC.ltv * (SEC.margem || 1), equilibrio = SEC.custoAnual && SEC.ltv ? Math.ceil(SEC.custoAnual / porMat) : 0;
   // Ano em andamento: compara o mesmo período dos outros anos (R.corte = totais de cada ano até o mesmo dia e mês, contando até ontem)
   const cor = R.corte && String(R.corte.ano) === ano && R.corte.anos && R.corte.anos[ano] ? R.corte : null;
@@ -1136,7 +1134,7 @@ async function secretaria() {
   const ms = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
   const va = ms.map(k => (R.meses[ano + '-' + k] || {}).matriculados), vb = ms.map(k => (R.meses[anoAnt + '-' + k] || {}).matriculados);
   const W2 = 760, x12 = 744, mx2 = Math.max(5, ...va.filter(v => v != null), ...vb.filter(v => v != null)), H2 = 220, y2b = 180, y2 = v => y2b - v / mx2 * 150, bw2 = (x12 - x0) / 12;
-  const g2 = `<svg viewBox="0 0 ${W2} ${H2}" style="width:100%;height:auto" role="img" aria-label="Leads matriculados por mês">
+  const g2 = `<svg viewBox="0 0 ${W2} ${H2}" style="width:100%;max-width:900px;height:auto" role="img" aria-label="Leads matriculados por mês">
     <line x1="${x0}" x2="${x12}" y1="${y2b}" y2="${y2b}" stroke="var(--line)"/>
     ${ms.map((k, i) => { const a = va[i], b = vb[i], cx = x0 + i * bw2; return (b != null ? `<rect x="${cx + bw2 * .18}" y="${y2(b)}" width="${bw2 * .3}" height="${y2b - y2(b)}" fill="var(--mute)" opacity=".45"><title>${mn(anoAnt + '-' + k)}: ${b} matriculados</title></rect>` : '') + (a != null ? `<rect x="${cx + bw2 * .52}" y="${y2(a)}" width="${bw2 * .3}" height="${y2b - y2(a)}" fill="#0E8A5F"><title>${mn(ano + '-' + k)}: ${a} matriculados</title></rect><text x="${cx + bw2 * .67}" y="${y2(a) - 4}" text-anchor="middle" font-size="10" fill="var(--soft)">${a}</text>` : '') + `<text x="${cx + bw2 / 2}" y="${y2b + 16}" text-anchor="middle" font-size="11" fill="var(--mute)">${mn(ano + '-' + k).slice(0, 3)}</text>`; }).join('')}
   </svg><div style="display:flex;gap:14px;font-size:12px;color:var(--soft);margin-top:6px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--mute);opacity:.45;margin-right:5px"></i>${anoAnt}</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#0E8A5F;margin-right:5px"></i>${ano}</span></div>`;
@@ -1146,54 +1144,58 @@ async function secretaria() {
   const nm = Math.max(1, doAno(ano).length);
   const linhas = ordem.filter(k => cr[k] || at[k] || mt[k]).map(k => `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${SEC_COR[k]};margin-right:7px"></i><b>${k}</b></td><td>${cr[k] || 0}</td><td>${at[k] || 0}</td><td>${mt[k] || 0}</td><td>${at[k] ? pc(mt[k] || 0, at[k]) + '%' : '—'}</td><td>${((cr[k] || 0) / nm).toFixed(1).replace('.', ',')}</td></tr>`).join('');
   const mot = R.motivos && R.motivos[ano] ? Object.entries(R.motivos[ano]).sort((a, b) => b[1] - a[1]) : [];
-  const semDonoLista = meses.slice(-6).reverse().map(m => `<tr><td>${mn(m)}</td><td>${R.meses[m].leads}</td><td>${R.meses[m].semDono}</td><td>${pc(R.meses[m].semDono, R.meses[m].leads)}%</td></tr>`).join('');
 
+  const HC = secHistorico(R, ano);
   M().innerHTML = header('Retorno da Secretaria', `Leads e matrículas do Emusys · só para a diretoria · atualizado em ${esc((R.gerado || '').slice(0, 16).replace('T', ' às '))}`, sel) +
-    `<div class="g kp kp6" style="margin-bottom:16px">
+    `<div class="g kp kp4" style="margin-bottom:16px">
       ${kpi('Custo anual estimado', SEC.custoAnual ? brl(SEC.custoAnual) : '—', SEC.custoAnual ? 'Secretaria · ' + esc(SEC.nota || 'estimativa') : 'informe SEC_CUSTO_ANUAL no Apps Script', '#64748B')}
       ${kpi('Ponto de equilíbrio', equilibrio ? equilibrio + ' matrículas/ano' : '—', SEC.ltv ? (SEC.margem ? 'custo ÷ lucro por matrícula (' + brl(porMat) + ': ' + brl(SEC.ltv) + ' de valor de vida × ' + Math.round(SEC.margem * 100) + '% que fica com a escola)' : 'custo ÷ valor de vida do aluno (' + brl(SEC.ltv) + (SEC.auto ? ', pago por quem saiu, do Emusys' : '') + ')') : 'informe SEC_LTV no Apps Script', '#3B3F8F')}
-      ${kpi('Leads em ' + ano, leadsA, (cB.leads ? (cA.leads >= cB.leads ? '+' : '') + pc(cA.leads - cB.leads, cB.leads) + '% sobre ' + noPer + anoAnt + ' (' + cB.leads + ')' + (cor ? ' · até ' + ddmm : '') : '—'), '#7C5CFF')}
       ${kpi('Matriculados via leads', matA, (cA.matr >= cB.matr ? '+' : '') + (cA.matr - cB.matr) + ' sobre ' + noPer + anoAnt + ' (' + cB.matr + ')' + (cor ? ' · até ' + ddmm : ''), '#0E8A5F')}
-      ${kpi('Leads da Ana (IA)', pc(anaA, leadsA) + '%', anaA + ' leads entraram pela Ana em ' + ano, '#0891B2')}
-      ${kpi('Campo atendente vazio', pc(semDono3, leads3) + '%', semDono3 + ' de ' + leads3 + ' nos últimos 3 meses · não quer dizer que ninguém atendeu', semDono3 / Math.max(1, leads3) > .3 ? '#C0262D' : '#D97706')}
+      ${kpi('Leads em ' + ano, leadsA, (cB.leads ? (cA.leads >= cB.leads ? '+' : '') + pc(cA.leads - cB.leads, cB.leads) + '% sobre ' + noPer + anoAnt + ' (' + cB.leads + ')' + (cor ? ' · até ' + ddmm : '') : '—') + ' · ' + pc(soma(ano, x => x.ana), leadsA) + '% pela Ana (IA)', '#7C5CFF')}
     </div>
     <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>A Secretaria se paga?</h2></div><div class="pn-b">
       <div style="display:flex;gap:28px;align-items:center;flex-wrap:wrap">
         <div style="flex:1;min-width:260px">${[['Matriculados a mais que ' + anoBase + (cor ? ', até ' + ddmm : ''), Math.max(0, ganho), '#0E8A5F'], ['Ponto de equilíbrio' + (cor ? ' até ' + ddmm : ''), equilP, '#64748B']].map(([l, v, c]) => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft)"><span>${l}</span><b style="color:var(--ink)">${v}</b></div><div style="height:12px;background:var(--line2);border-radius:6px;overflow:hidden"><div style="height:100%;width:${Math.min(100, 100 * v / Math.max(equilP, ganho, 1))}%;background:${c};border-radius:6px"></div></div></div>`).join('')}</div>
         <div style="flex:1.3;min-width:280px;font-size:13px;color:var(--soft);line-height:1.55">${!equilibrio ? 'Informe o custo anual e o LTV nas Propriedades do script para calcular.' : semSec ? `Em ${ano} a Secretaria ainda não tinha começado, então a conta não se aplica a este ano.` : cedo ? `<b style="color:var(--ink)">Ainda é cedo para dizer.</b> São só ${dias} dias de ${ano}, e um lead novo leva um tempo até virar matrícula. A resposta aparece depois de 90 dias. Por enquanto: ${ganho >= 0 ? '+' : ''}${ganho} matriculados sobre o mesmo período de ${anoBase}, o último ano sem a Secretaria.` : ganho >= equilP ? `<b style="color:var(--ok)">${ganho >= equilP * 1.25 ? 'Sim, com folga.' : 'Sim, com pouca folga.'}</b> Em ${ano}${cor ? ' (até ' + ddmm + ')' : ''}, ${ganho} leads a mais que ${cor ? 'no mesmo período de ' : 'em '}${anoBase}, o último ano sem a Secretaria, chegaram a matrícula. Para se pagar${cor ? ' nesse período' : ''}, ela precisa de ${equilP}${SEC.margem ? ', contando só o que sobra depois do professor' : ''}${cor ? ` (${equilibrio} no ano inteiro)` : ''}.` : `<b style="color:var(--warn)">Ainda não, pelo critério de matrículas.</b> Em ${ano}${cor ? ' (até ' + ddmm + ')' : ''}, ${ganho >= 0 ? ganho + ' matriculados a mais' : -ganho + ' matriculados a menos'} que ${cor ? 'no mesmo período de ' : 'em '}${anoBase}; o ponto de equilíbrio ${cor ? 'do período ' : ''}é ${equilP}.`} Nem todo o ganho é só delas: a Ana, o marketing e os eventos também trazem alunos. Retenção e o tempo liberado da direção não entram nesta conta.</div>
       </div></div></div>
-    ${secGeracao(R, ano, doAno, porPessoa, mn)}
-    ${secHoras(R, ano)}
-    ${secHistorico(R, ano)}
+    ${secMetas(R, ano, meses, porPessoa)}
     <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Leads por mês, por quem registrou no Emusys</h2><div class="r" style="font-size:12px;color:var(--mute)">últimos 24 meses</div></div><div class="pn-b">${g1}</div></div>
-    <div class="g c11" style="margin-bottom:16px">
+    <div class="g ${HC.espera || HC.aviso ? 'c11' : ''}" style="margin-bottom:16px">
       <div class="pn"><div class="pn-h"><h2>Leads que viraram matrícula · ${anoAnt} × ${ano}</h2></div><div class="pn-b">${g2}</div></div>
-      <div class="pn"><div class="pn-h"><h2>Por pessoa · ${ano}</h2></div><div class="scroll"><table class="tb"><tr><th>Quem</th><th>Registrou</th><th>Atendeu</th><th>Matriculados</th><th>Conversão</th><th>Por mês</th></tr>${linhas}</table></div>
-      <div class="pn-b" style="font-size:12px;color:var(--mute)">Matriculados = leads no estágio "Matriculados", atribuídos a quem atendeu (ou a quem registrou, se não houver atendente). Conversão = matriculados ÷ atendidos.</div></div>
+      ${HC.espera || HC.aviso}
     </div>
-    ${SEC.auto ? `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Receita recebida por mês</h2><div class="r" style="font-size:12px;color:var(--mute)">faturas pagas no Emusys · últimos 24 meses</div></div><div class="pn-b">${secReceita(SEC.auto.receitaMes, mn)}</div></div>` : ''}
-    <div class="g c11">
-      <div class="pn"><div class="pn-h"><h2>Leads com o campo atendente vazio</h2><div class="r" style="font-size:12px;color:var(--mute)">falta de preenchimento, não de atendimento</div></div><div class="scroll"><table class="tb"><tr><th>Mês</th><th>Leads</th><th>Sem atendente</th><th>%</th></tr>${semDonoLista}</table></div></div>
+    <details class="pn" style="margin-bottom:16px"><summary style="cursor:pointer;padding:14px 16px;font-weight:600;font-size:14px">Ver detalhes <span style="font-weight:400;color:var(--mute);font-size:12.5px">· horários de chegada, atuação no CRM, leads por pessoa, motivos de arquivamento e premissas</span></summary><div style="padding:4px 16px 16px">
+    ${HC.espera ? HC.aviso : ''}${HC.atuacao}
+    ${secHoras(R, ano)}
+    <div class="g c11" style="margin-bottom:16px">
+      ${HC.feito}
+      <div class="pn"><div class="pn-h"><h2>Leads por pessoa · ${ano}</h2></div><div class="scroll"><table class="tb"><tr><th>Quem</th><th>Registrou</th><th>Atendeu</th><th>Matriculados</th><th>Conversão</th><th>Por mês</th></tr>${linhas}</table></div>
+      <div class="pn-b" style="font-size:12px;color:var(--mute)">Matriculados = leads no estágio "Matriculados", atribuídos a quem atendeu (ou a quem registrou, se não houver atendente). Conversão = matriculados ÷ atendidos. As duas costumam atuar no mesmo aluno, então a divisão entre elas é aproximada.</div></div>
       <div class="pn"><div class="pn-h"><h2>Por que os leads foram arquivados · ${ano}</h2></div><div class="pn-b">${mot.length ? barras(Object.fromEntries(mot), () => '#D97706') : '<span style="color:var(--mute)">Nenhum arquivamento com motivo neste ano.</span>'}</div></div>
     </div>
-    <div class="pn" style="margin-top:16px"><div class="pn-b" style="font-size:12px;color:var(--mute);line-height:1.6"><b style="color:var(--soft)">Premissas:</b> custo anual de ${SEC.custoAnual ? brl(SEC.custoAnual) : '(não informado)'}${SEC.nota ? ' (' + esc(SEC.nota) + ')' : ''}. Valor de vida do aluno (LTV) de ${SEC.ltv ? brl(SEC.ltv) : '(não informado)'}${SEC.auto ? `, calculado do Emusys todo dia pelo critério conservador: quanto, em média, os ${SEC.auto.saidas} alunos que saíram em ${esc(SEC.auto.periodo)} pagaram de fato, em ${String(SEC.auto.permReal).replace('.', ',')} meses. Uma projeção por matrícula (ticket médio de ${brl(SEC.auto.ticket)} ÷ ${String(SEC.auto.churnPct).replace('.', ',')}% de saída por mês) daria ${brl(SEC.auto.projecao || 0)}, mas depende de supor que a saída continue igual` : ' (valor fixo)'}. Entrada da Secretaria: ${esc(SEC.entrada || '(não informada)')}. Lead criado sem usuário no Emusys = Ana (IA)/integração. Matrícula, cadastro e cobrança não registram quem fez na API do Emusys, por isso não entram por pessoa.</div></div>`;
+    <div class="pn" style="margin-top:16px"><div class="pn-b" style="font-size:12px;color:var(--mute);line-height:1.6"><b style="color:var(--soft)">Premissas:</b> custo anual de ${SEC.custoAnual ? brl(SEC.custoAnual) : '(não informado)'}${SEC.nota ? ' (' + esc(SEC.nota) + ')' : ''}. Valor de vida do aluno (LTV) de ${SEC.ltv ? brl(SEC.ltv) : '(não informado)'}${SEC.auto ? `, calculado do Emusys todo dia pelo critério conservador: quanto, em média, os ${SEC.auto.saidas} alunos que saíram em ${esc(SEC.auto.periodo)} pagaram de fato, em ${String(SEC.auto.permReal).replace('.', ',')} meses. Uma projeção por matrícula (ticket médio de ${brl(SEC.auto.ticket)} ÷ ${String(SEC.auto.churnPct).replace('.', ',')}% de saída por mês) daria ${brl(SEC.auto.projecao || 0)}, mas depende de supor que a saída continue igual` : ' (valor fixo)'}. Entrada da Secretaria: ${esc(SEC.entrada || '(não informada)')}. Lead criado sem usuário no Emusys = Ana (IA)/integração. Matrícula, cadastro e cobrança não registram quem fez na API do Emusys, por isso não entram por pessoa.</div></div>
+    </div></details>`;
   const s = $('#secAno'); if (s) s.onchange = () => { S.secAno = s.value; secretaria(); };
 }
 
-function secReceita(rm, mn) {
-  const ms = Object.keys(rm || {}).sort().slice(-24); if (!ms.length) return '';
-  const W = 1500, H = 260, x0 = 64, x1 = 1484, y0 = 24, y1 = 214, mx = Math.max(...ms.map(m => rm[m].receita)), bw = (x1 - x0) / ms.length, y = v => y1 - v / mx * (y1 - y0);
-  const iE = SEC.entrada ? ms.findIndex(m => m >= SEC.entrada) : -1, atual = new Date().toISOString().slice(0, 7);
-  const k = v => 'R$ ' + Math.round(v / 1000) + ' mil';
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Receita recebida por mês">
-    ${[0, .5, 1].map(f => `<line x1="${x0}" x2="${x1}" y1="${y(mx * f)}" y2="${y(mx * f)}" stroke="var(--line)"/><text x="${x0 - 6}" y="${y(mx * f) + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${k(mx * f)}</text>`).join('')}
-    ${ms.map((m, i) => { const v = rm[m].receita, parcial = m === atual; return `<rect x="${x0 + i * bw + 4}" y="${y(v)}" width="${bw - 8}" height="${y1 - y(v)}" fill="#0E8A5F" opacity="${parcial ? .35 : .85}" rx="2"><title>${mn(m)}: ${brl(v)} de ${rm[m].alunos} alunos${parcial ? ' (mês em andamento)' : ''}</title></rect>` + (i % 2 === 0 || i === ms.length - 1 ? `<text x="${x0 + i * bw + bw / 2}" y="${y(v) - 5}" text-anchor="middle" font-size="10" fill="var(--soft)">${Math.round(v / 1000)}k</text>` : '') + (i % 3 === 0 || i === ms.length - 1 ? `<text x="${x0 + i * bw + bw / 2}" y="${y1 + 16}" text-anchor="middle" font-size="11" fill="var(--mute)">${mn(m)}</text>` : ''); }).join('')}
-    ${iE > 0 ? `<line x1="${x0 + iE * bw}" x2="${x0 + iE * bw}" y1="${y0 - 6}" y2="${y1}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".55"/><text x="${x0 + iE * bw + 6}" y="${y0 + 4}" font-size="11" fill="var(--soft)">entrada da Secretaria</text>` : ''}
-  </svg><div style="font-size:12px;color:var(--mute);margin-top:4px">Pelo dia do pagamento. A barra mais clara é o mês em andamento.</div>`;
-}
 
 // Quanto cada pessoa da Secretaria gera: matrículas que ela fechou × valor de vida do aluno × margem (o que sobra depois do professor),
 // comparado ao custo mensal dela. Mesma lógica que a direção usa para professores (gera × recebe).
+// Metas da Secretaria como equipe (as duas atuam nos mesmos alunos)
+function secMetas(R, ano, meses, porPessoa) {
+  const eq = (SEC.equipe || []).map(n => String(n).split(' ')[0]), n = eq.length;
+  if (!n || !SEC.ltv || !SEC.margem || !SEC.custoPessoaMes || (SEC.entrada && ano < SEC.entrada.slice(0, 4))) return '';
+  const atual = new Date().toISOString().slice(0, 7), ms = meses.filter(m => m.startsWith(ano) && (!SEC.entrada || m >= SEC.entrada));
+  const cheios = ms.filter(m => m !== atual).length; if (!cheios) return '';
+  const qt = cheios + (ms.includes(atual) ? new Date().getDate() / 30 : 0), pp = porPessoa(ano, 'matr'), feito = eq.reduce((t, k) => t + (pp[k] || 0), 0) / qt;
+  const porAluno = SEC.ltv * SEC.margem, min = n * SEC.custoPessoaMes / porAluno, alvo = SEC.metaLucroMes ? n * (SEC.custoPessoaMes + SEC.metaLucroMes) / porAluno : 0;
+  const f1 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), mx = Math.max(feito, min, alvo);
+  const barra = (l, v, c) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft)"><span>${l}</span><b style="color:var(--ink)">${f1(v)} por mês</b></div><div style="height:12px;background:var(--line2);border-radius:6px;overflow:hidden"><div style="height:100%;width:${100 * v / mx}%;background:${c};border-radius:6px"></div></div></div>`;
+  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Matrículas da equipe por mês · ${esc(ano)}</h2><div class="r" style="font-size:12px;color:var(--mute)">as duas juntas</div></div><div class="pn-b">
+    ${barra('Média de ' + esc(ano), feito, '#0E8A5F')}${barra('Mínimo para cobrir o custo', min, '#64748B')}${alvo ? barra('Meta para sobrar ' + brl(SEC.metaLucroMes) + ' por pessoa', alvo, '#7C5CFF') : ''}
+    <div style="font-size:12.5px;color:var(--mute);line-height:1.55;margin-top:8px">Conta toda matrícula de lead que elas atenderam, inclusive de alunos que viriam de qualquer jeito. Por isso serve para acompanhar a meta; quem responde se a Secretaria se paga é o quadro de cima.</div></div></div>`;
+}
+
 function secTurnos(txt) {
   const faixa = t => { const o = []; String(t).split(',').forEach(p => { const [a, b] = p.split('-').map(Number); for (let i = a; i <= (isNaN(b) ? a : b); i++) o.push(i); }); return o; };
   return String(txt || '').split(';').map(x => x.trim()).filter(Boolean).map(x => {
@@ -1237,48 +1239,22 @@ function secHoras(R, ano) {
 
 // Histórico de ações do CRM (tela do Emusys; a API não traz). Totais em SEC_HISTORICO, sem nomes de leads.
 function secHistorico(R, ano) {
-  const h = R.historico; if (!h) return '';
-  const outroAno = String(h.ano) !== String(ano); if (outroAno && String(ano) !== String(new Date().getFullYear())) return '';
+  const h = R.historico; const nada = { aviso: '', atuacao: '', feito: '', espera: '' }; if (!h) return nada;
+  const outroAno = String(h.ano) !== String(ano); if (outroAno && String(ano) !== String(new Date().getFullYear())) return nada;
   // Validade da varredura manual: 30 dias depois da última
   const [dd, mm, aa] = String(h.ate).split('/').map(Number), vence = new Date(aa, mm - 1, dd + 30), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
   const falta = Math.round((vence - hoje) / 864e5), venceTxt = vence.toLocaleDateString('pt-BR'), cv = falta < 0 ? '#C0262D' : falta <= 7 ? '#D97706' : '#0E8A5F';
   const situ = falta < 0 ? `Vencido há ${-falta} dia${falta === -1 ? '' : 's'}` : falta === 0 ? 'Vence hoje' : `Vence em ${falta} dia${falta === 1 ? '' : 's'}`;
   const selo = `<span style="display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;letter-spacing:.05em;vertical-align:middle;color:#fff;background:#7C3AED">TESTE</span>`;
   const val = `<div class="r" style="font-size:12px;font-weight:600;color:${cv}">dados até ${esc(h.ate)} · ${falta < 0 ? 'venceu' : 'vence'} em ${venceTxt}</div>`;
-  const aviso = `<div class="pn" style="margin-bottom:16px;border-left:4px solid ${cv}"><div class="pn-b" style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13px;color:var(--soft);line-height:1.5"><span><b style="color:var(--ink)">Histórico do CRM</b>${selo}</span><b style="color:${cv}">${situ}</b><span>Última varredura: <b>${esc(h.ate)}</b></span><span>Próxima varredura: <b>${venceTxt}</b></span><span style="flex-basis:100%">${outroAno ? `Ainda não há varredura de ${esc(ano)}. Para ver os quadros da última, escolha ${esc(h.ano)} no seletor de ano.` : 'Os três quadros abaixo não atualizam sozinhos: dependem de uma nova varredura no Emusys. O resto da página atualiza todo dia.'}</span></div></div>`;
-  if (outroAno) return aviso;
+  const aviso = `<div class="pn" style="margin-bottom:16px;border-left:4px solid ${cv}"><div class="pn-b" style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13px;color:var(--soft);line-height:1.5"><span><b style="color:var(--ink)">Histórico do CRM</b>${selo}</span><b style="color:${cv}">${situ}</b><span>Última varredura: <b>${esc(h.ate)}</b></span><span>Próxima varredura: <b>${venceTxt}</b></span><span style="flex-basis:100%">${outroAno ? `Ainda não há varredura de ${esc(ano)}. Para ver os quadros da última, escolha ${esc(h.ano)} no seletor de ano.` : 'Os quadros com o selo TESTE não atualizam sozinhos: dependem de uma nova varredura no Emusys. O resto da página atualiza todo dia.'}</span></div></div>`;
+  if (outroAno) return { ...nada, aviso };
   const pc = (a, b) => b ? Math.round(100 * a / b) : 0, hr = v => v == null ? '—' : v >= 48 ? (v / 24).toFixed(1).replace('.', ',') + ' dias' : String(v).replace('.', ',') + ' h';
   const nomes = Object.keys(h.horas), cor = n => SEC_COR[n] || '#3B3F8F';
   const mapa = `<div class="scroll"><table style="border-collapse:collapse;width:100%"><tr><th></th>${h.horas[nomes[0]].map((_, i) => `<th style="font-size:10.5px;font-weight:500;color:var(--mute);padding:2px 0">${i + h.h0}h</th>`).join('')}</tr>${nomes.map(n => { const mx = Math.max(1, ...h.horas[n]); return `<tr><th style="font-size:12px;font-weight:500;color:var(--soft);text-align:right;padding-right:8px">${esc(n)}</th>${h.horas[n].map((v, i) => `<td title="${esc(n)} ${i + h.h0}h: ${v} ações" style="position:relative;padding:0;height:30px;min-width:30px;text-align:center;font-size:11px;border:1px solid var(--line2)"><span style="position:absolute;inset:0;background:${cor(n)};opacity:${v ? (.08 + .5 * v / mx).toFixed(2) : 0}"></span><span style="position:relative;color:var(--ink)">${v || ''}</span></td>`).join('')}</tr>`; }).join('')}</table></div>`;
   const feito = `<div class="scroll"><table class="tb"><tr><th>O que fez no CRM</th>${nomes.map(n => `<th>${esc(n)}</th>`).join('')}</tr>${Object.entries(h.feito).map(([k, v]) => `<tr><td>${esc(k)}</td>${v.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
   const e = h.espera, esp = `<div class="scroll"><table class="tb"><tr><th>Lead da Ana chegou</th><th>Leads</th><th>Espera típica</th><th>Sem ação registrada</th></tr>${e.chegada.map(c => `<tr><td>${esc(c[0])}</td><td>${c[1]}</td><td>${hr(c[3])}</td><td>${c[2]}</td></tr>`).join('')}</table></div>`;
-  return `${aviso}<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Atuação no CRM por hora do dia, segunda a sexta · ${esc(ano)}${selo}</h2>${val}</div><div class="pn-b">${mapa}</div>
-    <div class="pn-b" style="font-size:13px;color:var(--soft);line-height:1.55"><b>É trabalho de dupla:</b> das ${h.matr.total} matrículas criadas, ${h.matr.duas} (${pc(h.matr.duas, h.matr.total)}%) passaram pelas duas antes de fechar. Mostra o que foi registrado no Emusys; conversa no WhatsApp, recepção, salas e planilhas não aparecem aqui.</div></div>
-    <div class="g c11" style="margin-bottom:16px"><div class="pn"><div class="pn-h"><h2>Quem faz o quê · ${esc(ano)}${selo}</h2>${val}</div>${feito}</div>
-    <div class="pn"><div class="pn-h"><h2>Quanto o lead espera · ${esc(ano)}${selo}</h2>${val}</div>${esp}<div class="pn-b" style="font-size:12.5px;color:var(--soft);line-height:1.55">Tempo até a primeira ação registrada por uma pessoa. Metade dos leads espera até <b>${hr(e.med)}</b>; ${pc(e.h24, e.n)}% têm ação em 24 horas e ${e.sem} de ${e.n} não têm nenhuma. As horas de escola fechada contam na espera. Quem responde no WhatsApp e só registra depois aparece com espera maior que a real.</div></div></div>`;
+  return { aviso, atuacao: `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Atuação no CRM por hora do dia, segunda a sexta · ${esc(ano)}${selo}</h2>${val}</div><div class="pn-b">${mapa}</div>
+    <div class="pn-b" style="font-size:13px;color:var(--soft);line-height:1.55"><b>É trabalho de dupla:</b> das ${h.matr.total} matrículas criadas, ${h.matr.duas} (${pc(h.matr.duas, h.matr.total)}%) passaram pelas duas antes de fechar. Mostra o que foi registrado no Emusys; conversa no WhatsApp, recepção, salas e planilhas não aparecem aqui.</div></div>`, feito: `<div class="pn"><div class="pn-h"><h2>Quem faz o quê · ${esc(ano)}${selo}</h2>${val}</div>${feito}</div>`, espera: `<div class="pn"><div class="pn-h"><h2>Quanto o lead espera · ${esc(ano)}${selo}</h2>${val}</div>${esp}<div class="pn-b" style="font-size:12.5px;color:var(--soft);line-height:1.55">Tempo até a primeira ação registrada por uma pessoa. Metade dos leads espera até <b>${hr(e.med)}</b>; ${pc(e.h24, e.n)}% têm ação em 24 horas e ${e.sem} de ${e.n} não têm nenhuma. As horas de escola fechada contam na espera. Quem responde no WhatsApp e só registra depois aparece com espera maior que a real.</div></div>` };
 }
 
-function secGeracao(R, ano, doAno, porPessoa, mn) {
-  const eq = (SEC.equipe || []).map(n => String(n).split(' ')[0]);
-  if (!eq.length || !SEC.ltv || !SEC.custoPessoaMes || !SEC.margem) return `<div class="pn" style="margin-bottom:16px"><div class="pn-b" style="font-size:13px;color:var(--mute)">Para ver quanto cada uma gera, informe no Apps Script: SEC_CUSTO_PESSOA_MES, SEC_MARGEM e SEC_META_LUCRO_MES.</div></div>`;
-  const porAluno = SEC.ltv * SEC.margem, custo = SEC.custoPessoaMes, meta0 = custo / porAluno, metaL = SEC.metaLucroMes ? (custo + SEC.metaLucroMes) / porAluno : null;
-  const ms = doAno(ano), atual = new Date().toISOString().slice(0, 7);
-  const linhas = eq.map((n, idx) => {
-    const ativos = ms.filter(m => Object.keys(R.meses[m].atende || {}).concat(Object.keys(R.meses[m].criou || {})).some(k => secNome(k) === n));
-    const meses = ativos.length ? ativos.filter(m => m !== atual).length + (ativos.includes(atual) ? new Date().getDate() / 30 : 0) : 0;
-    const mat = (porPessoa(ano, 'matr')[n] || 0), mens = meses ? mat / meses : 0;
-    const gera = mens * SEC.ltv, lucro = mens * porAluno, sobra = lucro - custo, mult = custo ? lucro / custo : 0;
-    const cor = mens >= (metaL || meta0 * 2) ? 'var(--ok)' : mens >= meta0 ? 'var(--warn)' : 'var(--bad)';
-    return { n, idx, meses, mat, mens, gera, lucro, sobra, mult, cor };
-  });
-  if (ano === atual.slice(0, 4) && ms.filter(m => m !== atual).length < 1) return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Quanto cada uma gera por mês · ${ano}</h2></div><div class="pn-b" style="font-size:13px;color:var(--mute)">Aparece quando ${ano} tiver um mês completo: com poucos dias, a média por mês engana. Para ver o ano passado, troque o ano no seletor.</div></div>`;
-  const f1 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Quanto cada uma gera por mês · ${ano}</h2><div class="r" style="font-size:12px;color:var(--mute)">custo de ${brl(custo)} por mês cada</div></div>
-    <div class="g kp kp4" style="padding:14px 16px 4px;gap:12px">${linhas.map(l => `<div class="pn kpi" style="--c:${SEC_COR[l.n] || '#7C5CFF'}"><div class="l">${esc(l.n)}</div><div class="n">${brl(l.lucro)}</div><div class="d">lucro gerado por mês · ${f1(l.mult)}× o custo<br>${f1(l.mens)} matrículas/mês · sobra ${brl(l.sobra)}</div></div>`).join('')}
-      <div class="pn kpi" style="--c:#64748B"><div class="l">Meta mínima para se pagar</div><div class="n">${f1(meta0)} /mês</div><div class="d">matrículas por pessoa (cada uma rende ${brl(porAluno)} de lucro)</div></div>
-      ${metaL ? `<div class="pn kpi" style="--c:#0E8A5F"><div class="l">Meta com lucro de ${brl(SEC.metaLucroMes)}</div><div class="n">${f1(metaL)} /mês</div><div class="d">matrículas por pessoa para pagar o custo e sobrar o lucro esperado</div></div>` : ''}
-    </div>
-    <div class="scroll"><table class="tb"><tr><th>Quem</th><th>Meses no ano</th><th>Matrículas</th><th>Por mês</th><th>Receita gerada/mês</th><th>Lucro gerado/mês</th><th>Custo/mês</th><th>Sobra/mês</th><th>Retorno</th></tr>
-    ${linhas.map(l => `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${SEC_COR[l.n] || '#7C5CFF'};margin-right:7px"></i><b>${esc(l.n)}</b></td><td>${f1(l.meses)}</td><td>${l.mat}</td><td><b style="color:${l.cor}">${f1(l.mens)}</b></td><td>${brl(l.gera)}</td><td>${brl(l.lucro)}</td><td>${brl(custo)}</td><td>${brl(l.sobra)}</td><td>${f1(l.mult)}×</td></tr>`).join('')}</table></div>
-    <div class="pn-b" style="font-size:12px;color:var(--mute);line-height:1.55">Receita gerada = matrículas do mês × valor de vida do aluno (${brl(SEC.ltv)}). Lucro = receita × ${Math.round(SEC.margem * 100)}% (o que sobra depois do professor). Matrícula atribuída a quem atendeu o lead no Emusys. As duas costumam atuar no mesmo aluno, então a divisão entre elas é aproximada. É uma estimativa pela média: não mostra o trabalho administrativo nem alunos que viriam de qualquer jeito.</div></div>`;
-}
