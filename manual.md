@@ -137,8 +137,9 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 
 ## Retorno da Secretaria (Gestão administrativa › Retorno da Secretaria)
 - Só aparece para o perfil Administrador (diretoria). Os outros perfis não veem nem o menu.
-- No topo: custo anual, ponto de equilíbrio, matriculados, leads e a resposta de "A Secretaria se paga?". Depois: quanto cada uma gera por mês (matrículas, receita gerada, o que fica com a escola, custo e sobra) com o mínimo e a meta, leads por mês, leads que viraram matrícula e quanto o lead espera. Os valores por pessoa são estimativa, porque as duas costumam atuar no mesmo aluno.
+- No topo: custo anual, ponto de equilíbrio, matriculados e leads. Depois: quanto cada uma gera por mês (matrículas, receita gerada, o que fica com a escola, custo, sobra e lucro %) com o mínimo e a meta, o quadro mês a mês, a resposta de "A Secretaria se paga?", leads por mês, leads que viraram matrícula e quanto o lead espera. Os valores por pessoa são estimativa, porque as duas costumam atuar no mesmo aluno.
 - No quadro "Quanto cada uma gera por mês" há o campo "Lucro desejado por mês, por pessoa". Ao mudar o valor, a meta de matrículas recalcula na hora, só para quem está vendo. "Salvar para a diretoria" torna o valor a meta de todos os Administradores e fica no Registro de ações.
+- "Mês a mês" mostra as matrículas de cada uma, a sobra do mês e se as duas juntas bateram o mínimo. O mínimo pode ser mudado para simular e não fica salvo. O mês é o da chegada do lead, então os meses recentes ainda podem subir.
 - Em "Ver detalhes" (clicar para abrir) ficam: atuação no CRM, horários de chegada, quem faz o quê, leads por pessoa, motivos de arquivamento e as premissas da conta.
 - Atualiza sozinho uma vez por dia, por volta das 6h da manhã.
 - O valor de vida do aluno (LTV) é calculado do Emusys todo dia: a média do que pagaram os alunos que saíram nos últimos 12 meses.
