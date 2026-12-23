@@ -1,0 +1,175 @@
+// Gestão Neon: PLANILHA DO PONTO (cópia de segurança e consulta)
+// Copia do sistema para esta planilha, de hora em hora. Só LÊ o sistema: não há nenhum comando que grave ou apague lá.
+// Os registros copiados nunca são apagados daqui: se um sumir do sistema, a linha fica e é marcada.
+// Fica num projeto separado, preso à planilha. Rode primeiro "instalar".
+
+const PROJETO = 'neon-gestao';
+const FUSO_SP = 'America/Sao_Paulo';
+const ABAS = { ini: 'Início', reg: 'Registros', cor: 'Correções', esc: 'Equipe e escala' };
+const CAB = {
+  reg: ['Dia', 'Hora', 'Pessoa', 'Tipo', 'Chegou ao sistema em', 'Demora para enviar (min)', 'Diferença do relógio (min)', 'Situação', 'Código'],
+  cor: ['Feita em', 'Dia corrigido', 'Pessoa', 'O que mudou', 'Motivo', 'Feita por', 'Situação', 'Código'],
+  mes: ['Dia', 'Semana', 'Pessoa', 'Combinado', 'Entrada', 'Intervalo', 'Saída', 'Trabalhadas', 'A mais', 'A menos', 'Situação', 'Corrigido']
+};
+const SUMIU = 'Não está mais no sistema';
+const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+/* ---------- comandos ---------- */
+function instalar() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  ss.setSpreadsheetTimeZone(FUSO_SP); ss.setSpreadsheetLocale('pt_BR');
+  atualizarPonto();
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'atualizarPonto') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('atualizarPonto').timeBased().everyHours(1).create();
+  Logger.log('Tudo pronto. A planilha se atualiza sozinha a cada hora.');
+}
+function onOpen() { SpreadsheetApp.getUi().createMenu('Ponto Neon').addItem('Atualizar agora', 'atualizarPonto').addToUi(); }
+
+function atualizarPonto() {
+  const trava = LockService.getScriptLock(); if (!trava.tryLock(5000)) { Logger.log('Já há uma atualização em andamento.'); return; }
+  try {
+    const props = PropertiesService.getScriptProperties(), comeco = new Date(), ag = agora_(comeco);
+    // 1. lê tudo antes de escrever: se a leitura falhar, a planilha fica como estava
+    const pessoas = lista_('ponto_pessoas', ['nome', 'cargo', 'inicio', 'ativo', 'ordem']).sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || a.nome.localeCompare(b.nome));
+    const cfg = doc_('ponto_config/escala'), escala = cfg && cfg.json ? JSON.parse(cfg.json) : { vigencias: [] };
+    const mesAtual = ag.dia.slice(0, 7), mesAntes = C.mais(mesAtual + '-01', -1).slice(0, 7);
+    // o que chegou desde a última vez, de qualquer mês (com 1 dia de folga)
+    const ult = props.getProperty('ULTIMA'), desde = ult ? new Date(+new Date(ult) - 864e5) : new Date(0);
+    const novosM = chegou_('ponto_marcacoes', desde), novosA = chegou_('ponto_ajustes', desde);
+    const meses = [...new Set([mesAntes, mesAtual, ...novosM.map(x => x.dia.slice(0, 7)), ...novosA.map(x => x.dia.slice(0, 7))])].sort(), dados = {};
+    meses.forEach(m => { dados[m] = { marcas: mes_('ponto_marcacoes', m).map(marca_), ajustes: mes_('ponto_ajustes', m).map(ajuste_) }; });
+    // 2. escreve
+    const nome = id => (pessoas.find(p => p.id === id) || { nome: 'Pessoa removida' }).nome, junta = q => [].concat(...meses.map(m => dados[m][q]));
+    const nr = acrescenta_(ABAS.reg, CAB.reg, junta('marcas').sort((a, b) => ms_(a.hora) - ms_(b.hora)), x => [dia_(x.dia), hora_(x.hm), tx_(nome(x.pessoa)), x.tipo === 'entrada' ? 'Entrada' : 'Saída', momento_(x.atualizadoEm), x.atraso, x.desvio, 'OK', x.id], 1, meses, ['dd/mm/yyyy', 'hh:mm', '@', '@', 'dd/mm/yyyy hh:mm', '0', '0', '@', '@']);
+    const nc = acrescenta_(ABAS.cor, CAB.cor, junta('ajustes').sort((a, b) => a.ordem - b.ordem), x => [momento_(x.atualizadoEm), dia_(x.dia), tx_(nome(x.pessoa)), tx_(mudou_(x, dados[x.dia.slice(0, 7)])), tx_(x.motivo), tx_(x.porNome || x.atualizadoPor), 'OK', x.id], 2, meses, ['dd/mm/yyyy hh:mm', 'dd/mm/yyyy', '@', '@', '@', '@', '@', '@']);
+    equipe_(pessoas, escala);
+    meses.forEach(m => resumo_(m, dados[m], pessoas, escala, ag));
+    inicio_(comeco, nr, nc); ordena_();
+    props.setProperty('ULTIMA', comeco.toISOString());
+    Logger.log('Planilha atualizada: ' + nr.novos + ' registros novos, ' + nc.novos + ' correções novas. Total: ' + nr.total + ' registros e ' + nc.total + ' correções.' + (nr.sumiu + nc.sumiu ? ' ATENÇÃO: ' + (nr.sumiu + nc.sumiu) + ' linhas não estão mais no sistema.' : ''));
+  } finally { trava.releaseLock(); }
+}
+
+/* ---------- leitura do sistema (Firestore) ---------- */
+function pede_(caminho, corpo) {
+  const o = { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Goog-User-Project': PROJETO } };
+  if (corpo) { o.method = 'post'; o.contentType = 'application/json'; o.payload = JSON.stringify(corpo); }
+  let r; for (let i = 0; i < 3; i++) { r = UrlFetchApp.fetch('https://firestore.googleapis.com/v1/projects/' + PROJETO + '/databases/(default)/documents' + caminho, o); if (r.getResponseCode() < 500 && r.getResponseCode() !== 429) break; Utilities.sleep(1500 * (i + 1)); }
+  if (r.getResponseCode() === 404) return null;
+  if (r.getResponseCode() !== 200) throw new Error('Não consegui ler o sistema (HTTP ' + r.getResponseCode() + '). ' + r.getContentText().slice(0, 300));
+  return JSON.parse(r.getContentText());
+}
+function valor_(v) {
+  if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return Number(v.integerValue); if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue; if ('timestampValue' in v) return new Date(v.timestampValue); return null;
+}
+function obj_(d) { const o = { id: d.name.split('/').pop() }; Object.keys(d.fields || {}).forEach(k => { o[k] = valor_(d.fields[k]); }); return o; }
+function doc_(c) { const d = pede_('/' + c); return d ? obj_(d) : null; }
+// Pede só os campos citados: a senha das pessoas (mesmo embaralhada) nunca é lida.
+function consulta_(q) { return pede_(':runQuery', { structuredQuery: q }).filter(x => x.document).map(x => obj_(x.document)); }
+function lista_(col, campos) { return consulta_({ from: [{ collectionId: col }], select: { fields: campos.map(f => ({ fieldPath: f })) } }); }
+function filtro_(campo, op, v) { return { fieldFilter: { field: { fieldPath: campo }, op: op, value: v } }; }
+function mes_(col, m) { return consulta_({ from: [{ collectionId: col }], where: { compositeFilter: { op: 'AND', filters: [filtro_('dia', 'GREATER_THAN_OR_EQUAL', { stringValue: m + '-01' }), filtro_('dia', 'LESS_THAN_OR_EQUAL', { stringValue: m + '-31' })] } } }); }
+function chegou_(col, t) { return consulta_({ from: [{ collectionId: col }], where: filtro_('atualizadoEm', 'GREATER_THAN_OR_EQUAL', { timestampValue: t.toISOString() }) }); }
+
+/* ---------- conversões ---------- */
+const ms_ = t => t ? +new Date(t) : 0;
+const agora_ = d => ({ dia: Utilities.formatDate(d, FUSO_SP, 'yyyy-MM-dd'), hm: Utilities.formatDate(d, FUSO_SP, 'HH:mm') });
+const marca_ = x => Object.assign(x, { atraso: Math.max(0, Math.round((ms_(x.atualizadoEm) - ms_(x.hora)) / 60000)), desvio: Math.round((ms_(x.enviadoEm) - ms_(x.atualizadoEm)) / 60000) });
+const ajuste_ = x => Object.assign(x, { ordem: ms_(x.atualizadoEm) + (x.passo || 0) / 100 });
+// Datas e horas entram como número, para não depender do idioma nem do fuso da planilha
+const dia_ = d => { const [a, m, x] = d.split('-').map(Number); return Date.UTC(a, m - 1, x) / 864e5 + 25569; };
+const hora_ = hm => C.min(hm) / 1440, dur_ = m => m ? m / 1440 : '';
+const momento_ = t => { const a = agora_(new Date(t)); return dia_(a.dia) + hora_(a.hm); };
+const br_ = d => d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
+const tx_ = s => { s = String(s == null ? '' : s); return /^[=+\-@']/.test(s) ? "'" + s : s; }; // texto nunca vira fórmula
+function mudou_(a, d) {
+  const q = t => t === 'entrada' ? 'entrada' : 'saída';
+  if (a.acao === 'incluir') return 'Incluiu ' + q(a.tipo) + ' ' + a.hm;
+  if (a.acao === 'ignorar') { const o = d.marcas.find(m => m.id === a.alvo); return o ? 'Desconsiderou ' + q(o.tipo) + ' ' + o.hm + ' do celular' : 'Desconsiderou um registro do celular'; }
+  if (a.acao === 'ocorrencia') return a.ocorrencia ? 'Marcou: ' + a.ocorrencia : 'Tirou a ocorrência';
+  const o = d.ajustes.find(m => m.id === a.alvo); return o && o.hm ? 'Desfez ' + q(o.tipo) + ' ' + o.hm : 'Desfez uma correção';
+}
+
+/* ---------- escrita na planilha ---------- */
+function aba_(nome, cab, larguras) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(); let s = ss.getSheetByName(nome);
+  if (!s) {
+    s = ss.insertSheet(nome); s.setHiddenGridlines(true);
+    if (cab) { s.getRange(1, 1, 1, cab.length).setValues([cab]); cabecalho_(s.getRange(1, 1, 1, cab.length)); s.setFrozenRows(1); }
+    (larguras || []).forEach((w, i) => s.setColumnWidth(i + 1, w));
+    s.protect().setDescription('Preenchida pelo robô: corrija pelo sistema').setWarningOnly(true);
+  }
+  return s;
+}
+function cabecalho_(r) { r.setBackground('#0F1230').setFontColor('#FFFFFF').setFontWeight('bold').setVerticalAlignment('middle').setWrap(true); }
+
+// Só acrescenta. Linha que já existe não muda, a não ser a coluna Situação.
+function acrescenta_(nome, cab, itens, linha, colDia, meses, fmt) {
+  const s = aba_(nome, cab, nome === ABAS.reg ? [95, 70, 230, 80, 150, 110, 110, 170, 280] : [140, 105, 230, 260, 280, 150, 170, 200]), n = cab.length, ate = s.getLastRow();
+  const velhas = ate > 1 ? s.getRange(2, 1, ate - 1, n).getDisplayValues() : [], tem = {}, vivos = {}; velhas.forEach(v => { tem[v[n - 1]] = 1; }); itens.forEach(x => { vivos[x.id] = 1; });
+  let sumiu = 0, mudou = false;
+  const sit = velhas.map(v => {
+    const p = v[colDia - 1].split('/'), m = p[2] + '-' + p[1]; let x = v[n - 2];
+    if (v[n - 1] && meses.indexOf(m) >= 0) x = vivos[v[n - 1]] ? 'OK' : SUMIU;
+    if (x === SUMIU) sumiu++; if (x !== v[n - 2]) mudou = true; return [x];
+  });
+  if (mudou) s.getRange(2, n - 1, sit.length, 1).setValues(sit);
+  const novas = itens.filter(x => !tem[x.id]).map(linha);
+  if (novas.length) { const r = s.getRange(ate + 1, 1, novas.length, n); r.setNumberFormats(novas.map(() => fmt)); r.setValues(novas); }
+  return { novos: novas.length, total: velhas.length + novas.length, sumiu: sumiu };
+}
+
+function resumo_(m, d, pessoas, escala, ag) {
+  const quem = pessoas.filter(p => (p.inicio || '').slice(0, 7) <= m && (p.ativo || d.marcas.some(x => x.pessoa === p.id) || d.ajustes.some(x => x.pessoa === p.id)));
+  const existe = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(m); if (!quem.length && !existe) return;
+  const n = CAB.mes.length, s = aba_(m, null, [95, 70, 230, 110, 120, 110, 120, 100, 80, 80, 170, 90]), tot = [], linhas = [];
+  quem.forEach(p => {
+    const l = C.diasDoMes(m).filter(x => x <= ag.dia && (!p.inicio || x >= p.inicio)).map(x => C.calcDia(escala, p.id, x, d.marcas.filter(y => y.pessoa === p.id && y.dia === x), d.ajustes.filter(y => y.pessoa === p.id && y.dia === x), ag));
+    // hoje só entra na soma depois da saída (mesma regra da tela Mês)
+    const t = C.totais(l.filter(r => r.dia < ag.dia || (r.marcas.length ? !r.aberta : !r.prev.min || !!r.ocorrencia)));
+    tot.push([tx_(p.nome), dur_(t.prev), dur_(t.trab), dur_(t.abono), dur_(t.extra), dur_(t.falta), dur_(t.noturno), l.filter(r => r.pend).length]);
+    const hs = (r, q) => r.marcas.filter(x => x.tipo === q).map(x => x.hm + (x.origem === 'ajuste' ? '*' : '')).join(' · ');
+    l.forEach(r => linhas.push([dia_(r.dia), DSEM[C.semanaDia(r.dia)], tx_(p.nome), r.prev.e ? r.prev.e + '–' + r.prev.s : r.prev.folga ? 'folga' : '', hs(r, 'entrada'), r.inter || '', hs(r, 'saida'), dur_(r.trab), r.dif > 0 ? dur_(r.dif) : '', r.dif < 0 ? dur_(-r.dif) : '', r.status || '', r.ajustado ? 'sim' : '']));
+  });
+  const h = '[h]:mm', topo = ['Pessoa', 'Combinadas', 'Trabalhadas', 'Abonadas', 'A mais', 'A menos', 'Depois das 22h', 'Dias para corrigir'];
+  s.clear(); s.setFrozenRows(0);
+  s.getRange(1, 1).setValue(MESES[+m.slice(5) - 1] + ' de ' + m.slice(0, 4) + (m === ag.dia.slice(0, 7) ? ' (parcial, até ' + br_(ag.dia) + ')' : '')).setFontSize(14).setFontWeight('bold');
+  s.getRange(3, 3, 1, 8).setValues([topo]); cabecalho_(s.getRange(3, 3, 1, 8));
+  if (tot.length) { const r = s.getRange(4, 3, tot.length, 8); r.setNumberFormats(tot.map(() => ['@', h, h, h, h, h, h, '0'])); r.setValues(tot); }
+  const l0 = 5 + tot.length; s.getRange(l0, 1, 1, n).setValues([CAB.mes]); cabecalho_(s.getRange(l0, 1, 1, n));
+  if (linhas.length) {
+    const r = s.getRange(l0 + 1, 1, linhas.length, n); r.setNumberFormats(linhas.map(() => ['dd/mm/yyyy', '@', '@', '@', '@', '@', '@', h, h, h, '@', '@'])); r.setValues(linhas);
+    r.setBackgrounds(linhas.map(x => Array(n).fill(/^(Sem registro|Falta a saída|Conferir registros|Falta)$/.test(x[10]) ? '#FDE8EA' : x[3] === 'folga' ? '#F4F5F9' : '#FFFFFF')));
+  }
+  s.getRange(l0 + linhas.length + 2, 1).setValue('* horário corrigido pela direção. O intervalo é o combinado na escala, não registrado. Para corrigir, use o sistema: esta aba é refeita a cada hora.').setFontColor('#6B7080').setFontSize(9);
+}
+
+function equipe_(pessoas, escala) {
+  const s = aba_(ABAS.esc, null, [230, 200, 130, 100, 110, 110, 110, 110]), l = [], cabs = [], vz = a => a.concat(Array(8 - a.length).fill('')), nome = id => (pessoas.find(p => p.id === id) || { nome: 'Pessoa removida' }).nome;
+  cabs.push(l.length); l.push(vz(['Pessoa', 'Cargo', 'Conta a partir de', 'Situação']));
+  pessoas.forEach(p => l.push(vz([tx_(p.nome), tx_(p.cargo || ''), p.inicio ? br_(p.inicio) : '', p.ativo ? 'Ativa' : 'Inativa'])));
+  l.push(vz([])); cabs.push(l.length); l.push(['Pessoa', 'Escala a partir de', 'Semana do rodízio', 'Dia', 'Entrada', 'Início do intervalo', 'Fim do intervalo', 'Saída']);
+  [...(escala.vigencias || [])].sort((a, b) => a.desde < b.desde ? 1 : -1).forEach(v => v.semanas.forEach((sem, k) => Object.keys(sem).forEach(pid => [1, 2, 3, 4, 5, 6, 0].forEach(d => { const h = sem[pid][d]; if (h && h.e) l.push([tx_(nome(pid)), br_(v.desde), 'Semana ' + (k + 1), DSEM[d], h.e, h.ii || '', h.fi || '', h.s]); }))));
+  s.clear(); const r = s.getRange(1, 1, l.length, 8); r.setNumberFormats(l.map(() => Array(8).fill('@'))); r.setValues(l); cabs.forEach(i => cabecalho_(s.getRange(i + 1, 1, 1, 8)));
+}
+
+function inicio_(quando, nr, nc) {
+  const s = aba_(ABAS.ini, null, [230, 560]), sumiu = nr.sumiu + nc.sumiu;
+  const l = [['Ponto Neon', ''], ['Cópia automática do Gestão Neon', ''], ['', ''], ['Última atualização', momento_(quando)], ['Registros copiados', nr.total], ['Correções copiadas', nc.total], ['Conferência', sumiu ? sumiu + ' linhas não estão mais no sistema. Procure "' + SUMIU + '" em Registros e Correções.' : 'Tudo o que está aqui também está no sistema'], ['', ''],
+    ['Como usar', 'Só para consulta. Para corrigir um horário, use a página Ponto do sistema.'], ['Se a data acima parar', 'A atualização é de hora em hora. Se passar de 3 horas, use o menu Ponto Neon › Atualizar agora.'], ['Registros', 'Tudo o que saiu do celular, sem nenhuma mudança. Nunca é apagado daqui.'], ['Correções', 'O que a direção corrigiu, com motivo e autor.'], ['Uma aba por mês', 'Horas de cada dia e totais, já com as correções.'], ['Privacidade', 'Tem horários da equipe. Compartilhe só com a diretoria, como Leitor.']];
+  s.clear(); const r = s.getRange(1, 1, l.length, 2); r.setNumberFormats(l.map((x, i) => ['@', i === 3 ? 'dd/mm/yyyy hh:mm' : i === 4 || i === 5 ? '0' : '@'])); r.setValues(l); r.setWrap(true).setVerticalAlignment('top').setHorizontalAlignment('left');
+  s.getRange(1, 1).setFontSize(18).setFontWeight('bold'); s.getRange(4, 1, l.length - 3, 1).setFontWeight('bold'); if (sumiu) s.getRange(7, 2).setFontColor('#C0262D').setFontWeight('bold');
+}
+
+// Início, meses (mais novo primeiro), Registros, Correções, Equipe. Tira a aba vazia que vem na planilha nova.
+function ordena_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  ['Página1', 'Sheet1', 'Planilha1'].forEach(n => { const s = ss.getSheetByName(n); if (s && s.getLastRow() === 0) ss.deleteSheet(s); });
+  const nomes = ss.getSheets().map(s => s.getName()), ms = nomes.filter(n => /^\d{4}-\d{2}$/.test(n)).sort().reverse(), quer = [ABAS.ini, ...ms, ABAS.reg, ABAS.cor, ABAS.esc].filter(n => nomes.indexOf(n) >= 0);
+  if (quer.every((n, i) => nomes[i] === n)) return;
+  quer.forEach((n, i) => { ss.setActiveSheet(ss.getSheetByName(n)); ss.moveActiveSheet(i + 1); }); ss.setActiveSheet(ss.getSheetByName(ABAS.ini));
+}
+
+/* ---------- contas do ponto: cópia exata de ponto/calc.js ---------- */
