@@ -2,7 +2,7 @@
 // Regra de ouro: grava no aparelho primeiro; só dá por enviado quando o banco confirma; nunca apaga o que não foi enviado.
 import { local, min } from './calc.js';
 import { confere, novaSenha } from './pin.js';
-const VERSAO = '1';
+const VERSAO = '2';
 const $ = s => document.querySelector(s), A = $('#app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hora = hm => hm.replace(':', 'h');
@@ -66,7 +66,7 @@ async function _sinc(forcar) {
       }
       const n = { ...m, enviado: Date.now() }; await guardar(n); Object.assign(m, n); status();
     }
-    if (forcar || Date.now() - S.ultimo > 10 * 60e3) {
+    if (forcar || Date.now() - S.ultimo > 4.5 * 60e3) {
       // equipe atualizada + sinal de vida do aparelho (o sistema avisa se o celular sumir)
       const q = await prazo(d.getDocs(d.collection(f.db, 'ponto_pessoas')), 20000);
       const l = q.docs.map(x => ({ id: x.id, ...x.data() })).filter(x => x.ativo).map(x => ({ id: x.id, nome: x.nome, cor: x.cor, ordem: x.ordem || 0, sal: x.sal, codigo: x.codigo, tam: x.tam })).sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome));

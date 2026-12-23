@@ -1,5 +1,5 @@
 // App do ponto: abre mesmo sem internet. Só mexe nos próprios caches (prefixo "ponto-neon-").
-const VERSAO = 'ponto-neon-v1';
+const VERSAO = 'ponto-neon-v2';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const CASCA = ['./', 'index.html', 'ponto.js', 'calc.js', 'pin.js', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png', 'icone-512.png', '../firebase-config.js', '../logo-neon.png'];
 const SDK = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore-lite.js'].map(x => FB + x);
