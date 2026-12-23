@@ -1,7 +1,7 @@
 // Página "Ponto" do sistema: hoje, mês, folha para assinar, equipe e escala. Só Administrador.
 import * as C from './ponto/calc.js';
 import { novaSenha } from './ponto/pin.js';
-const P = { aba: 'hoje', mes: '', pessoa: '', pessoas: null, escala: { vigencias: [] }, empresa: {}, aparelhos: [], dados: {}, sem: 0 };
+const P = { aba: 'hoje', mes: '', pessoa: '', pessoas: null, escala: { vigencias: [] }, empresa: {}, dados: {}, sem: 0 };
 const DS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], DSL = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const CORES = ['#0EA5B7', '#8B5CF6', '#E0559A', '#D97706', '#16A34A', '#3B82F6'];
@@ -13,9 +13,9 @@ const bola = p => `<i style="display:inline-block;width:9px;height:9px;border-ra
 
 async function base(forcar) {
   if (P.pessoas && !forcar) return; const { F, db } = X;
-  const [a, e, m, ap] = await Promise.all([F.getDocs(F.collection(db, 'ponto_pessoas')), F.getDoc(F.doc(db, 'ponto_config', 'escala')), F.getDoc(F.doc(db, 'ponto_config', 'empresa')), F.getDocs(F.collection(db, 'ponto_aparelhos'))]);
+  const [a, e, m] = await Promise.all([F.getDocs(F.collection(db, 'ponto_pessoas')), F.getDoc(F.doc(db, 'ponto_config', 'escala')), F.getDoc(F.doc(db, 'ponto_config', 'empresa'))]);
   P.pessoas = a.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => (x.ordem || 0) - (y.ordem || 0) || x.nome.localeCompare(y.nome));
-  P.escala = e.exists() ? JSON.parse(e.data().json) : { vigencias: [] }; P.empresa = m.exists() ? m.data() : {}; P.aparelhos = ap.docs.map(d => ({ id: d.id, ...d.data() }));
+  P.escala = e.exists() ? JSON.parse(e.data().json) : { vigencias: [] }; P.empresa = m.exists() ? m.data() : {};
 }
 async function mes(m, forcar) {
   if (P.dados[m] && !forcar) return P.dados[m]; const { F, db } = X;
@@ -53,12 +53,10 @@ const selo = s => s ? `<span class="pill ${COR(s)}">${X.esc(s)}</span>` : '';
 const horas = (r, t) => r.marcas.filter(m => m.tipo === t).map(m => `${m.hm}${m.origem === 'ajuste' ? '<sup title="Ajustado">*</sup>' : ''}`).join(' · ');
 
 function hoje() {
-  const { esc, $ } = X, a = agora(), m0 = a.dia.slice(0, 7), d = P.dados[m0], ap = [...P.aparelhos].sort((x, y) => ms(y.atualizadoEm) - ms(x.atualizadoEm))[0];
-  const cel = !ap ? ['p-warn', 'Nenhum celular conectado ainda', 'Veja o passo a passo em Equipe e escala.'] : (() => { const min = Math.round((Date.now() - ms(ap.atualizadoEm)) / 60000), des = Math.round((ms(ap.horaAparelho) - ms(ap.atualizadoEm)) / 60000), q = min < 60 ? `há ${Math.max(0, min)} min` : min < 2880 ? `há ${Math.round(min / 60)} h` : `há ${Math.round(min / 1440)} dias`; return [min > 12 || Math.abs(des) > 2 ? 'p-warn' : 'p-ok', Math.abs(des) > 2 ? `Relógio do celular com ${Math.abs(des)} min de diferença` : min > 12 ? 'Sem contato agora' : 'Celular conectado', `Último contato ${q}${min > 12 ? '. Sem internet ou app fechado; os registros ficam salvos no celular' : ''}${ap.pendentes ? ` · ${ap.pendentes} registros por enviar` : ''}`]; })();
+  const { esc, $ } = X, a = agora(), m0 = a.dia.slice(0, 7), d = P.dados[m0];
   const pend = []; ativos().forEach(p => C.diasDoMes(m0).filter(x => x < a.dia).forEach(x => { const r = calc(d, p.id, x); if (cobra(r, p.id, d)) pend.push([p, r]); }));
   const lentos = d.marcas.filter(x => Math.abs(x.desvio) > 2);
-  $('#ptC').innerHTML = `<div class="g kp kp3" style="margin-bottom:16px">${ativos().map(p => { const r = calc(d, p.id, a.dia), u = r.marcas[r.marcas.length - 1]; return `<div class="pn kpi" style="--c:${esc(p.cor)}"><div class="l">${esc(curto(p))} · hoje</div><div class="n" style="font-size:22px">${esc(r.status || 'Sem escala')}</div><div class="d">${u ? (u.tipo === 'entrada' ? 'Entrou às ' : 'Saiu às ') + u.hm : 'Nenhum registro hoje'}${r.prev.e ? ` · combinado ${r.prev.e} às ${r.prev.s}` : ''}</div></div>`; }).join('')}
-    <div class="pn kpi" style="--c:${cel[0] === 'p-ok' ? '#0E8A5F' : '#D97706'}"><div class="l">Celular da escola</div><div class="n" style="font-size:22px">${cel[1]}</div><div class="d">${cel[2]}</div></div></div>
+  $('#ptC').innerHTML = `<div class="g kp" style="margin-bottom:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">${ativos().map(p => { const r = calc(d, p.id, a.dia), u = r.marcas[r.marcas.length - 1]; return `<div class="pn kpi" style="--c:${esc(p.cor)}"><div class="l">${esc(curto(p))} · hoje</div><div class="n" style="font-size:22px">${esc(r.status || 'Sem escala')}</div><div class="d">${u ? (u.tipo === 'entrada' ? 'Entrou às ' : 'Saiu às ') + u.hm : 'Nenhum registro hoje'}${r.prev.e ? ` · combinado ${r.prev.e} às ${r.prev.s}` : ''}</div></div>`; }).join('')}</div>
     <div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Para corrigir em ${MES[+m0.slice(5) - 1]}</h2></div>${pend.length ? `<div class="scroll"><table class="tb"><tr><th>Dia</th><th>Pessoa</th><th>Situação</th><th>Registrado</th><th></th></tr>${pend.map(([p, r]) => `<tr><td style="white-space:nowrap">${DS[C.semanaDia(r.dia)]} ${dm(r.dia)}</td><td>${bola(p)}${esc(curto(p))}</td><td>${selo(r.status)}</td><td>${r.marcas.map(m => (m.tipo === 'entrada' ? 'entrou ' : 'saiu ') + m.hm).join(', ') || '—'}</td><td style="text-align:right"><button class="btn sm" data-cor="${p.id}|${r.dia}">Corrigir</button></td></tr>`).join('')}</table></div>` : `<div class="pn-b"><span class="pill p-ok">Nada pendente</span></div>`}</div>
     ${lentos.length ? `<div class="pn"><div class="pn-h"><h2>Registros com relógio suspeito</h2></div><div class="pn-b" style="font-size:13px;color:var(--soft)">O relógio do celular estava diferente do servidor na hora do envio. Confira estes horários.</div><table class="tb"><tr><th>Dia</th><th>Pessoa</th><th>Hora no celular</th><th>Diferença</th></tr>${lentos.map(x => `<tr><td>${dm(x.dia)}</td><td>${esc((pes(x.pessoa) || { nome: '?' }).nome)}</td><td>${x.hm}</td><td>${Math.abs(x.desvio)} min</td></tr>`).join('')}</table></div>` : ''}`;
   ligaCorrigir();

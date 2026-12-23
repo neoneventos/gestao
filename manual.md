@@ -138,7 +138,7 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 ## Ponto
 - Só o perfil Administrador vê. É um controle interno de entrada e saída da recepção, em teste. Não é um ponto eletrônico homologado.
 - O registro é feito no celular da escola, no aplicativo Ponto Neon: a pessoa toca no nome, confere se é Entrada ou Saída e digita a senha dela. Sem internet, o registro fica salvo no celular e é enviado sozinho quando a internet voltar.
-- Aba "Hoje": quem já chegou, se o celular está conectado e os dias que precisam de correção.
+- Aba "Hoje": quem já chegou e os dias que precisam de correção.
 - Aba "Mês": os horários de cada dia, as horas trabalhadas e a diferença para a escala. O intervalo não é registrado: a conta desconta o combinado na escala. Diferenças de até 5 minutos por registro e 10 no dia não contam.
 - Para corrigir um dia, clicar em Corrigir, mudar ou incluir o horário, ou marcar uma ocorrência (feriado, férias, atestado, falta), e escrever o motivo. O registro original do celular continua guardado e a correção fica no Registro de ações.
 - Aba "Folha para assinar": escolher o mês e a pessoa (ou todas) e clicar em Imprimir. Sai uma página A4 por pessoa, com espaço para assinatura.
