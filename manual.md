@@ -19,7 +19,7 @@ Sistema próprio da Neon Escola de Música (São Bernardo do Campo) para a gest�
 
 ## Navegação
 - Ao explicar um caminho, use sempre o caminho completo como aparece na tela: grupo do menu › item do menu › aba. Exemplo: Gestão de eventos › Eventos › aba Lixeira.
-- O menu lateral tem três grupos: Gestão de eventos (Painel, Eventos, Tarefas, Cronograma, Inscrições, Painel financeiro), Gestão administrativa (Painel, Alunos e turmas, Retenção 2026, Retorno da Secretaria) e Sistema (Registro de ações, Configurações). Itens "em breve" ainda não existem.
+- O menu lateral tem três grupos: Gestão de eventos (Painel, Eventos, Tarefas, Cronograma, Inscrições, Painel financeiro), Gestão administrativa (Painel, Alunos e turmas, Retenção 2026, Retorno da Secretaria, Ponto) e Sistema (Registro de ações, Configurações). Itens "em breve" ainda não existem.
 - Menu recolhível: no rodapé do menu, "« Recolher menu" deixa só os ícones; "»" abre de novo. Passando o mouse num ícone aparece o nome. A escolha fica salva no navegador.
 - Voltar: clicar com o botão esquerdo e o direito do mouse ao mesmo tempo volta para a tela anterior (como no Emusys). Se houver uma ficha lateral aberta, o primeiro gesto fecha a ficha. O botão voltar do navegador também funciona.
 - Tema claro ou escuro: botão de lua no topo.
@@ -134,6 +134,15 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 - O botão com a lua, no topo à direita, alterna entre três modos: claro → escuro → Neon → claro.
 - O Modo Neon é só visual, inspirado na marca: fundo azul-noite, cartões com borda de luz e números finos. Não muda dados nem permissões.
 - A escolha fica guardada no computador de cada pessoa; o padrão é o claro. O Painel financeiro mantém o visual próprio.
+
+## Ponto
+- Só o perfil Administrador vê. É um controle interno de entrada e saída da recepção, em teste. Não é um ponto eletrônico homologado.
+- O registro é feito no celular da escola, no aplicativo Ponto Neon: a pessoa toca no nome, confere se é Entrada ou Saída e digita a senha dela. Sem internet, o registro fica salvo no celular e é enviado sozinho quando a internet voltar.
+- Aba "Hoje": quem já chegou, se o celular está conectado e os dias que precisam de correção.
+- Aba "Mês": os horários de cada dia, as horas trabalhadas e a diferença para a escala. O intervalo não é registrado: a conta desconta o combinado na escala. Diferenças de até 5 minutos por registro e 10 no dia não contam.
+- Para corrigir um dia, clicar em Corrigir, mudar ou incluir o horário, ou marcar uma ocorrência (feriado, férias, atestado, falta), e escrever o motivo. O registro original do celular continua guardado e a correção fica no Registro de ações.
+- Aba "Folha para assinar": escolher o mês e a pessoa (ou todas) e clicar em Imprimir. Sai uma página A4 por pessoa, com espaço para assinatura.
+- Aba "Equipe e escala": cadastrar pessoas e senhas, montar a escala com rodízio de semanas e preencher os dados da escola que saem na folha. Quem esquecer a senha precisa de uma nova: o sistema não guarda a senha.
 
 ## Retorno da Secretaria (Gestão administrativa › Retorno da Secretaria)
 - Só aparece para o perfil Administrador (diretoria). Os outros perfis não veem nem o menu.

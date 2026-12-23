@@ -181,6 +181,6 @@ window.dispatchEvent(new Event('financeiro-pronto'));
 <script src="calc.js"></script>
 <script src="draw.js"></script>
 <script src="mes.js"></script>
-<script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});});}</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(r.scope.indexOf('/ponto/')<0)r.unregister();});});}</script>
 </body>
 </html>

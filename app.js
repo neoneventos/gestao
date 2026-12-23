@@ -1,5 +1,6 @@
 // Neon Gestão — sistema (versão 1: login, permissões, alunos do Emusys, registro de ações)
 import * as F from './fb.js';
+import { pagina as paginaPonto } from './pagina-ponto.js';
 
 const app = F.initializeApp(window.FIREBASE_CONFIG);
 const auth = F.getAuth(app);
@@ -26,10 +27,11 @@ const LV = { N: 'Nenhum', V: 'Ver', E: 'Editar' };
 const PROF = {
   admin: { n: 'Administrador', d: 'Acesso total, inclusive usuários, permissões e valores.', p: { painel: 'V', eventos: 'E', tarefas: 'E', cronograma: 'V', pendencias: 'V', inscricoes: 'E', financeiro: 'E', alunos: 'V', auditoria: 'V', config: 'E' } },
   gestor: { n: 'Gestor', d: 'Toca eventos, tarefas e inscrições; vê financeiro, alunos e o registro de ações.', p: { painel: 'V', eventos: 'E', tarefas: 'E', cronograma: 'V', pendencias: 'V', inscricoes: 'E', financeiro: 'V', alunos: 'V', auditoria: 'V', config: 'N' } },
-  recepcao: { n: 'Recepção', d: 'Cuida das inscrições e pagamentos; marca e anota as próprias tarefas; vê eventos e alunos. Sem financeiro.', p: { painel: 'V', eventos: 'V', tarefas: 'E', cronograma: 'V', pendencias: 'N', inscricoes: 'E', financeiro: 'N', alunos: 'V', auditoria: 'N', config: 'N' } }
+  recepcao: { n: 'Recepção', d: 'Cuida das inscrições e pagamentos; marca e anota as próprias tarefas; vê eventos e alunos. Sem financeiro.', p: { painel: 'V', eventos: 'V', tarefas: 'E', cronograma: 'V', pendencias: 'N', inscricoes: 'E', financeiro: 'N', alunos: 'V', auditoria: 'N', config: 'N' } },
+  quiosque: { n: 'Aparelho de ponto', d: 'Só para o celular que registra o ponto. Não abre o sistema: apenas envia entradas e saídas.', p: { painel: 'N', eventos: 'N', tarefas: 'N', cronograma: 'N', pendencias: 'N', inscricoes: 'N', financeiro: 'N', alunos: 'N', auditoria: 'N', config: 'N' } }
 };
 const efetivas = (perfil, ajustes) => { const p = Object.assign({}, PROF[perfil].p); Object.entries(ajustes || {}).forEach(([m, v]) => p[m] = v); return p; };
-const modName = m => (MODS.find(x => x[0] === m) || ['', m])[1];
+const modName = m => m === 'ponto' ? 'Ponto' : (MODS.find(x => x[0] === m) || ['', m])[1];
 
 /* ---------- estado ---------- */
 const TELA = new URLSearchParams(location.search).get('tela');
@@ -93,6 +95,7 @@ async function entrar() {
   catch (e) { if (email === PRIMEIRO_ADMIN) return telaPrimeiroAdmin(); return telaSemAcesso('Seu login ainda não foi liberado. Peça ao administrador para cadastrar <b>' + esc(email) + '</b> em Configurações.'); }
   if (!snap.exists()) { if (email === PRIMEIRO_ADMIN) return telaPrimeiroAdmin(); return telaSemAcesso('Seu login ainda não foi liberado. Peça ao administrador para cadastrar <b>' + esc(email) + '</b> em Configurações.'); }
   S.me = snap.data(); if (!S.me.ativo) return telaSemAcesso('Seu acesso está desativado. Fale com o administrador.');
+  if (S.me.perfil === 'quiosque') return telaSemAcesso('Este login é só do aplicativo de ponto. No celular da escola, abra o app Ponto Neon.');
   if (!sessionStorage.getItem('neon-login-' + email)) { sessionStorage.setItem('neon-login-' + email, '1'); registrar('config', 'Entrou no sistema', S.me.nome); }
   montarShell(); render();
 }
@@ -102,11 +105,12 @@ F.onAuthStateChanged(auth, u => { S.user = u; S.me = null; S.alunos = null; S.re
 const IC = { retencao: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>', painel: '<path d="M3 13h8V3H3zM13 21h8v-8h-8zM3 21h8v-6H3zM13 11h8V3h-8z"/>', eventos: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', tarefas: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', cronograma: '<path d="M3 6h10M7 12h12M5 18h8"/>', pendencias: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', inscricoes: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', financeiro: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>', alunos: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', auditoria: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' };
 IC.painelEv = IC.painel;
 IC.secretaria = '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 11l2 2 4-4"/>';
+IC.ponto = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
-const PAGES = [['Gestão de eventos', [['painelEv', 'Painel'], ['eventos', 'Eventos'], ['tarefas', 'Tarefas'], ['cronograma', 'Cronograma', 1], ['inscricoes', 'Inscrições', 1], ['financeiro', 'Painel financeiro']]], ['Gestão administrativa', [['painel', 'Painel'], ['alunos', 'Alunos e turmas'], ['retencao', 'Retenção 2026'], ['secretaria', 'Retorno da Secretaria']]], ['Sistema', [['auditoria', 'Registro de ações'], ['config', 'Configurações']]]];
-const PRONTOS = ['painelEv', 'painel', 'eventos', 'tarefas', 'financeiro', 'alunos', 'retencao', 'secretaria', 'auditoria', 'config'];
+const PAGES = [['Gestão de eventos', [['painelEv', 'Painel'], ['eventos', 'Eventos'], ['tarefas', 'Tarefas'], ['cronograma', 'Cronograma', 1], ['inscricoes', 'Inscrições', 1], ['financeiro', 'Painel financeiro']]], ['Gestão administrativa', [['painel', 'Painel'], ['alunos', 'Alunos e turmas'], ['retencao', 'Retenção 2026'], ['secretaria', 'Retorno da Secretaria'], ['ponto', 'Ponto']]], ['Sistema', [['auditoria', 'Registro de ações'], ['config', 'Configurações']]]];
+const PRONTOS = ['painelEv', 'painel', 'eventos', 'tarefas', 'financeiro', 'alunos', 'retencao', 'secretaria', 'ponto', 'auditoria', 'config'];
 const PAGEMOD = { retencao: 'alunos', painelEv: 'eventos' };
-const canPage = p => p === 'secretaria' ? isAdmin() : can(PAGEMOD[p] || p);
+const canPage = p => p === 'secretaria' || p === 'ponto' ? isAdmin() : can(PAGEMOD[p] || p);
 function montarShell() {
   document.body.innerHTML = `<div class="app"><aside class="side"><div class="brand"><img class="sym" src="favicon.png" alt="Neon"><div class="wm"><img src="logo-neon.png" alt="Neon"><div class="sys">Gestão Neon</div></div></div><div class="snav" id="snav"></div><div class="sfoot"><button class="mini-btn" id="miniBtn"></button><span class="ver">Versão 1 · dados reais</span></div></aside>
   <div><div class="top"><div class="crumb" id="crumb"></div><div style="margin-left:auto"></div><span class="vivo" id="vivo" title="Atualiza sozinho"><i></i>ao vivo</span>
@@ -130,7 +134,7 @@ function montarShell() {
 function side() {
   $('#snav').innerHTML = PAGES.map(([g, it]) => [g, it.filter(i => canPage(i[0]))]).filter(x => x[1].length).map(([g, it]) => `<div class="sgrp">${g}</div>` + it.map(([k, l, breve]) => `<button class="sl ${S.page === k ? 'on' : ''}" data-p="${k}" title="${esc(l)}${breve ? ' (em breve)' : ''}" ${breve ? 'disabled style="opacity:.5;cursor:default"' : ''}>${ico(k)}<span>${l}</span>${breve ? '<span class="bdg" style="background:#3A3F7A">em breve</span>' : ''}</button>`).join('')).join('');
   document.querySelectorAll('[data-p]').forEach(b => { if (!b.disabled) b.onclick = () => { S.page = b.dataset.p; S.sub = 'visao'; S.evId = null; render(); window.scrollTo(0, 0); }; });
-  const n = { secretaria: 'Retorno da Secretaria', painel: 'Painel administrativo', painelEv: 'Painel de eventos', eventos: S.evId && S.eventos && evDe(S.evId) ? 'Eventos › ' + esc(evDe(S.evId).nome) : 'Eventos', tarefas: 'Tarefas', financeiro: 'Painel financeiro', alunos: 'Alunos e turmas', retencao: 'Retenção 2026', auditoria: 'Registro de ações', config: 'Configurações' };
+  const n = { ponto: 'Ponto', secretaria: 'Retorno da Secretaria', painel: 'Painel administrativo', painelEv: 'Painel de eventos', eventos: S.evId && S.eventos && evDe(S.evId) ? 'Eventos › ' + esc(evDe(S.evId).nome) : 'Eventos', tarefas: 'Tarefas', financeiro: 'Painel financeiro', alunos: 'Alunos e turmas', retencao: 'Retenção 2026', auditoria: 'Registro de ações', config: 'Configurações' };
   $('#crumb').innerHTML = `Neon Gestão › <b>${n[S.page]}</b>`;
 }
 const M = () => $('#main');
@@ -167,8 +171,11 @@ function render() {
   if (S.page !== 'retencao' && document.body.classList.contains('foco')) document.body.classList.remove('foco');
   if (!PRONTOS.includes(S.page) || !canPage(S.page)) S.page = PRONTOS.find(p => canPage(p)) || 'painel';
   side();
-  ({ painel, painelEv, eventos, tarefas, financeiro, alunos, retencao, secretaria, auditoria, config })[S.page]();
+  ({ painel, painelEv, eventos, tarefas, financeiro, alunos, retencao, secretaria, ponto, auditoria, config })[S.page]();
 }
+
+/* ---------- Ponto (tela em pagina-ponto.js; app do celular em ponto/) ---------- */
+const ponto = () => paginaPonto({ F, db, S, M, $, esc, header, toast, assina, auditDoc, fecharGaveta, erro });
 
 /* ---------- Financeiro (painel financeiro dos eventos, embutido) ---------- */
 const PAINEL_FIN = 'financeiro/'; // painel financeiro dentro do sistema: lê do Firebase, só com login e permissão de Financeiro

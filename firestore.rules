@@ -1,7 +1,7 @@
 rules_version = '2';
 // Neon Gestão — regras do banco (Firebase gratuito, sem funções de servidor).
 // Cada pessoa tem um documento usuarios/{e-mail em minúsculas}:
-//   nome, email, perfil ("admin" | "gestor" | "recepcao"), ativo (true/false),
+//   nome, email, perfil ("admin" | "gestor" | "recepcao" | "quiosque"), ativo (true/false),
 //   permissoes: { painel, eventos, tarefas, cronograma, pendencias, inscricoes, financeiro, alunos, auditoria, config }
 //   com "N" (nenhum), "V" (ver) ou "E" (editar).
 // Quem decide o que cada um lê e grava é o banco, não a tela.
@@ -17,6 +17,7 @@ service cloud.firestore {
     function edita(m) { return logado() && nivel(m) == "E"; }
     // Toda gravação leva quem fez e o horário do servidor (não dá para falsificar).
     function admin() { return logado() && eu().perfil == "admin"; }
+    function quiosque() { return logado() && eu().perfil == "quiosque"; }  // celular do ponto: só envia registros
     function mudou(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasAny(campos); }
     function assinada() { return request.resource.data.atualizadoPor == em() && request.resource.data.atualizadoEm == request.time; }
 
@@ -64,18 +65,43 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(["lucroMes", "atualizadoPor", "atualizadoEm"])
         && request.resource.data.lucroMes is number && request.resource.data.lucroMes >= 0 && request.resource.data.lucroMes <= 100000;
     }
-    match /config/{id}     { allow read: if logado();         allow create, update: if edita("config") && assinada();     allow delete: if false; }
+    match /config/{id}     { allow read: if logado() && !quiosque();         allow create, update: if edita("config") && assinada();     allow delete: if false; }
 
     // Dados do Emusys: só leitura. Quem grava é a sincronização (Apps Script da conta da escola).
     match /emusys_alunos/{id}      { allow read: if ve("alunos"); allow write: if false; }
     match /emusys_professores/{id} { allow read: if ve("alunos") || ve("eventos"); allow write: if false; }
     match /emusys_salas/{id}       { allow read: if ve("alunos") || ve("eventos"); allow write: if false; }
-    match /emusys_meta/{id}        { allow read: if logado(); allow write: if false; }
+    match /emusys_meta/{id}        { allow read: if logado() && !quiosque(); allow write: if false; }
 
     // Planilha de retenção (OneDrive), lida pelo Apps Script. Mensalidades em documento separado, só com Financeiro.
     match /retencao/dados   { allow read: if ve("alunos"); allow write: if false; }
     match /retencao/status  { allow read: if ve("alunos"); allow write: if false; }
     match /retencao/valores { allow read: if ve("alunos") && ve("financeiro"); allow write: if false; }
+
+    // Ponto. O registro feito no celular nunca é alterado nem apagado, por ninguém.
+    // Correções são linhas à parte, com autor, motivo e horário do servidor.
+    match /ponto_marcacoes/{id} {
+      allow get: if admin() || quiosque();
+      allow list: if admin();
+      allow create: if quiosque() && assinada()
+        && request.resource.data.keys().hasOnly(["pessoa", "tipo", "dia", "hm", "hora", "enviadoEm", "seq", "versao", "atualizadoPor", "atualizadoEm"])
+        && request.resource.data.pessoa is string && exists(/databases/$(database)/documents/ponto_pessoas/$(request.resource.data.pessoa))
+        && request.resource.data.tipo in ["entrada", "saida"]
+        && request.resource.data.dia is string && request.resource.data.dia.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+        && request.resource.data.hm is string && request.resource.data.hm.matches("[0-2][0-9]:[0-5][0-9]")
+        && request.resource.data.hora is timestamp && request.resource.data.enviadoEm is timestamp && request.resource.data.seq is int;
+      allow update, delete: if false;
+    }
+    match /ponto_ajustes/{id} {
+      allow read: if admin();
+      allow create: if admin() && assinada()
+        && request.resource.data.acao in ["incluir", "ignorar", "ocorrencia", "desfazer"]
+        && request.resource.data.motivo is string && request.resource.data.motivo.size() >= 4;
+      allow update, delete: if false;
+    }
+    match /ponto_pessoas/{id}   { allow read: if admin() || quiosque(); allow create, update: if admin() && assinada(); allow delete: if false; }
+    match /ponto_config/{id}    { allow read: if admin(); allow create, update: if admin() && assinada(); allow delete: if false; }
+    match /ponto_aparelhos/{id} { allow read: if admin() || (quiosque() && id == em()); allow create, update: if quiosque() && id == em() && assinada(); allow delete: if false; }
 
     // Registro de ações: cada pessoa só registra em nome próprio, com horário do servidor.
     // Ninguém altera nem apaga uma linha depois de gravada.

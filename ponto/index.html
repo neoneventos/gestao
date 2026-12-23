@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ponto Neon</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B0D28">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ponto Neon">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<style>
+:root{--bg:#0B0D28;--card:#171A42;--linha:#2A2E63;--tx:#F3F4FF;--soft:#B4B9E3;--mute:#8E94C6;--roxo:#7C6CFF;--ok:#3CD69B;--warn:#FFB454;--bad:#FF7D86}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 60% at 50% -10%,#2A2780 0%,transparent 60%),var(--bg);color:var(--tx);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid #A9A0FF;outline-offset:2px}
+#app{min-height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 14px)}
+.topo{display:flex;align-items:center;gap:10px}
+.topo img{height:24px}
+.topo .t{color:var(--mute);font-size:15px}
+.topo button{margin-left:auto;width:44px;height:44px;border-radius:50%;color:var(--mute);font-size:22px}
+.teste{background:var(--warn);color:#2B1700;border-radius:10px;padding:7px 12px;font-size:14px;font-weight:600;text-align:center;margin-top:10px}
+.rel{text-align:center;margin:auto 0;padding:18px 0}
+.rel .h{font-size:92px;font-weight:250;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.rel .d{color:var(--soft);font-size:19px;margin-top:10px}
+.rel .d::first-letter{text-transform:uppercase}
+.perg{text-align:center;color:var(--soft);margin:0 0 12px;font-size:18px}
+.pess{display:grid;gap:12px}
+.p{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:var(--card);border:1px solid var(--linha);border-radius:20px;padding:18px;min-height:92px}
+.p:active{transform:scale(.985);background:#1F2356}
+.av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:650;color:#fff;flex:none}
+.p b{display:block;font-size:22px;font-weight:650}
+.p span{color:var(--soft);font-size:16px}
+.stat{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;color:var(--mute);font-size:15px;text-align:center;width:100%}
+.stat i{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}
+.stat.pend{color:var(--warn)}.stat.pend i{background:var(--warn)}.stat.erro{color:var(--bad)}.stat.erro i{background:var(--bad)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:16px;padding:5px;margin:18px 0 4px}
+.seg button{min-height:54px;border-radius:12px;font-size:19px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--roxo);color:#fff}
+.quem{display:flex;align-items:center;gap:14px;margin-top:14px}.quem b{font-size:26px;color:var(--tx)}.quem div:last-child{color:var(--soft)}
+.dots{display:flex;gap:18px;justify-content:center;margin:26px 0 8px;height:18px}
+.dots i{width:17px;height:17px;border-radius:50%;border:2px solid var(--mute)}.dots i.on{background:var(--tx);border-color:var(--tx)}
+.msg{min-height:26px;text-align:center;color:var(--bad);font-size:16px}
+.tec{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px auto 0;width:100%;max-width:330px}
+.tec button{height:74px;border-radius:22px;background:var(--card);font-size:30px;font-weight:450}
+.tec button:active{background:var(--roxo)}.tec .vz{background:none;font-size:17px;color:var(--soft)}
+.treme{animation:tr .35s}@keyframes tr{25%{transform:translateX(-9px)}50%{transform:translateX(9px)}75%{transform:translateX(-5px)}}
+.fim{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:#0A7A54;z-index:5}
+.fim.s{background:#4B3FD1}
+.fim svg{width:96px;height:96px}
+.fim h1{font-size:34px;margin:18px 0 0;font-weight:680}.fim .g{font-size:76px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1.1;margin:8px 0}.fim p{margin:0;font-size:19px;opacity:.95}
+.fim .e{margin-top:26px;font-size:16px;background:rgba(0,0,0,.2);border-radius:12px;padding:9px 16px}
+.cx{background:var(--card);border:1px solid var(--linha);border-radius:20px;padding:20px;margin-top:16px}
+.cx h2{margin:0 0 8px;font-size:21px}.cx p{margin:0 0 14px;color:var(--soft);font-size:16px}
+.cx label{display:block;font-size:15px;color:var(--soft);margin:12px 0 5px}
+.cx input{width:100%;height:52px;border-radius:12px;border:1px solid var(--linha);background:#0E1130;padding:0 14px;-webkit-user-select:text;user-select:text}
+.bt{width:100%;min-height:54px;border-radius:14px;background:var(--roxo);color:#fff;font-weight:650;font-size:18px;margin-top:14px;padding:0 14px}.bt.sec{background:none;border:1px solid var(--linha);color:var(--tx)}.bt:disabled{opacity:.5}
+.lin{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--linha);font-size:16px}.lin span:last-child{color:var(--soft);text-align:right}
+@media(max-height:760px){.rel .h{font-size:74px}.tec button{height:62px}.dots{margin:16px 0 4px}}
+@media(prefers-reduced-motion:reduce){.treme{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../firebase-config.js"></script>
+<script type="module" src="ponto.js"></script>
+</body>
+</html>

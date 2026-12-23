@@ -351,6 +351,7 @@ html.neon .brand .sys{position:relative;color:#9AD8E8;text-shadow:0 0 6px rgba(3
 html.neon .brand::after{content:"";position:absolute;left:18px;right:18px;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--led1),var(--led2),var(--led3),transparent);box-shadow:0 0 8px rgba(139,108,255,.8)}
 @keyframes neonRespira{0%,100%{opacity:.55}50%{opacity:.9}}
 @media (prefers-reduced-motion:reduce){html.neon .brand::before{animation:none}}
+body:has(.drawer.open) .as-btn{display:none}
 </style>
 </head>
 <body>
