@@ -81,7 +81,7 @@ const ajuste_ = x => Object.assign(x, { ordem: ms_(x.atualizadoEm) + (x.passo ||
 // Datas e horas entram como número, para não depender do idioma nem do fuso da planilha
 const dia_ = d => { const [a, m, x] = d.split('-').map(Number); return Date.UTC(a, m - 1, x) / 864e5 + 25569; };
 const hora_ = hm => C.min(hm) / 1440, dur_ = m => m ? m / 1440 : '';
-const momento_ = t => { const a = agora_(new Date(t)); return dia_(a.dia) + hora_(a.hm); };
+const momento_ = t => { const a = agora_(new Date(t)); return dia_(a.dia) + hora_(a.hm) + 1e-7; }; // folga mínima para o minuto não arredondar para baixo
 const br_ = d => d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
 const tx_ = s => { s = String(s == null ? '' : s); return /^[=+\-@']/.test(s) ? "'" + s : s; }; // texto nunca vira fórmula
 function mudou_(a, d) {
@@ -170,6 +170,53 @@ function ordena_() {
   const nomes = ss.getSheets().map(s => s.getName()), ms = nomes.filter(n => /^\d{4}-\d{2}$/.test(n)).sort().reverse(), quer = [ABAS.ini, ...ms, ABAS.reg, ABAS.cor, ABAS.esc].filter(n => nomes.indexOf(n) >= 0);
   if (quer.every((n, i) => nomes[i] === n)) return;
   quer.forEach((n, i) => { ss.setActiveSheet(ss.getSheetByName(n)); ss.moveActiveSheet(i + 1); }); ss.setActiveSheet(ss.getSheetByName(ABAS.ini));
+}
+
+/* ---------- cópia diária em Excel para o OneDrive (por e-mail + Power Automate) ---------- */
+// O endereço fica na propriedade do script EMAIL_COPIA, nunca no código.
+function ligarCopiaDiaria() {
+  enviarCopia();
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'enviarCopia') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('enviarCopia').timeBased().everyDays(1).atHour(23).inTimezone(FUSO_SP).create();
+  Logger.log('Pronto. A cópia em Excel será enviada todo dia, entre 23h e meia-noite.');
+}
+function enviarCopia() {
+  const para = (PropertiesService.getScriptProperties().getProperty('EMAIL_COPIA') || '').trim();
+  if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(para)) throw new Error('Falta a propriedade EMAIL_COPIA, com um único endereço de e-mail.');
+  atualizarPonto(); SpreadsheetApp.flush();
+  const ag = agora_(new Date()), x = excel_();
+  MailApp.sendEmail({ to: para, subject: 'Ponto Neon - copia automatica', body: 'Cópia do ponto em ' + br_(ag.dia) + ' às ' + ag.hm + '. Mensagem do robô: o Power Automate salva o anexo no OneDrive.', attachments: [x], name: 'Ponto Neon' });
+  Logger.log('Cópia enviada (' + Math.round(x.getBytes().length / 1024) + ' KB).');
+}
+// Monta o .xlsx aqui mesmo, para o robô não precisar de permissão sobre o Google Drive.
+function excel_() {
+  const X = t => String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const col = n => { let r = ''; for (n++; n; n = Math.floor((n - 1) / 26)) r = String.fromCharCode(65 + (n - 1) % 26) + r; return r; };
+  const NF = { 'dd/mm/yyyy': 164, 'dd/mm/yyyy hh:mm': 165, 'hh:mm': 166, '[h]:mm': 167, '0': 1 }, fundos = [], est = [], idx = {};
+  const estilo = (f, bg, neg) => { const k = f + '|' + bg + '|' + neg; if (!(k in idx)) { let b = 0; if (bg !== '#ffffff') { b = fundos.indexOf(bg); if (b < 0) b = fundos.push(bg) - 1; b += 2; } idx[k] = est.push([NF[f] || 0, b, bg === '#0f1230' ? 2 : neg ? 1 : 0]); } return idx[k]; };
+  const h = t => { const p = /^(\d+):(\d{2})/.exec(t); return p ? (+p[1] * 60 + +p[2]) / 1440 : null; };
+  const num = (t, f) => { // usa o que está escrito na célula, para não depender de fuso
+    if (f === '0') return /^-?\d+$/.test(t) ? +t : null; if (f === 'hh:mm' || f === '[h]:mm') return h(t);
+    const p = /^(\d{2})\/(\d{2})\/(\d{4})(?: (\d{1,2}:\d{2}))?/.exec(t); return p && /^dd/.test(f) ? dia_(p[3] + '-' + p[2] + '-' + p[1]) + (p[4] ? h(p[4]) : 0) : null;
+  };
+  const abas = SpreadsheetApp.getActiveSpreadsheet().getSheets().filter(s => s.getLastRow() > 0), arq = [], ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', cab = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const poe = (nome, xml) => arq.push(Utilities.newBlob(cab + xml, 'application/xml', nome));
+  abas.forEach((s, i) => {
+    const nl = s.getLastRow(), nc = s.getLastColumn(), r = s.getRange(1, 1, nl, nc), v = r.getDisplayValues(), f = r.getNumberFormats(), b = r.getBackgrounds(), w = r.getFontWeights();
+    const linhas = v.map((l, y) => '<row r="' + (y + 1) + '">' + l.map((t, x) => {
+      const e = estilo(f[y][x], b[y][x].toLowerCase(), w[y][x] === 'bold'), ref = col(x) + (y + 1), n = t === '' ? null : num(t, f[y][x]);
+      return t === '' ? (e ? '<c r="' + ref + '" s="' + e + '"/>' : '') : n !== null ? '<c r="' + ref + '" s="' + e + '"><v>' + n + '</v></c>' : '<c r="' + ref + '" s="' + e + '" t="inlineStr"><is><t xml:space="preserve">' + X(t) + '</t></is></c>';
+    }).join('') + '</row>').join('');
+    const larg = Array.from({ length: nc }, (_, x) => '<col min="' + (x + 1) + '" max="' + (x + 1) + '" width="' + Math.round(s.getColumnWidth(x + 1) / 7) + '" customWidth="1"/>').join(''), fr = s.getFrozenRows();
+    poe('xl/worksheets/sheet' + (i + 1) + '.xml', '<worksheet ' + ns + '><sheetViews><sheetView showGridLines="0" workbookViewId="0"' + (i ? '' : ' tabSelected="1"') + '>' + (fr ? '<pane ySplit="' + fr + '" topLeftCell="A' + (fr + 1) + '" activePane="bottomLeft" state="frozen"/>' : '') + '</sheetView></sheetViews><cols>' + larg + '</cols><sheetData>' + linhas + '</sheetData></worksheet>');
+  });
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PR = 'http://schemas.openxmlformats.org/package/2006/relationships', CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  poe('xl/styles.xml', '<styleSheet ' + ns + '><numFmts count="4"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy\\ hh:mm"/><numFmt numFmtId="166" formatCode="hh:mm"/><numFmt numFmtId="167" formatCode="[h]:mm"/></numFmts><fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="' + (fundos.length + 2) + '"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' + fundos.map(c => '<fill><patternFill patternType="solid"><fgColor rgb="FF' + c.slice(1).toUpperCase() + '"/><bgColor indexed="64"/></patternFill></fill>').join('') + '</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="' + (est.length + 1) + '"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' + est.map(e => '<xf numFmtId="' + e[0] + '" fontId="' + e[2] + '" fillId="' + e[1] + '" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="top"' + (e[2] === 2 ? ' wrapText="1"' : '') + '/></xf>').join('') + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+  poe('xl/workbook.xml', '<workbook ' + ns + ' xmlns:r="' + R + '"><sheets>' + abas.map((s, i) => '<sheet name="' + X(s.getName()) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>');
+  poe('xl/_rels/workbook.xml.rels', '<Relationships xmlns="' + PR + '">' + abas.map((s, i) => '<Relationship Id="rId' + (i + 1) + '" Type="' + R + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') + '<Relationship Id="rId' + (abas.length + 1) + '" Type="' + R + '/styles" Target="styles.xml"/></Relationships>');
+  poe('_rels/.rels', '<Relationships xmlns="' + PR + '"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  poe('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + CT + 'sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="' + CT + 'styles+xml"/>' + abas.map((s, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="' + CT + 'worksheet+xml"/>').join('') + '</Types>');
+  return Utilities.zip(arq.reverse(), 'Ponto Neon.xlsx').setContentType('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').setName('Ponto Neon.xlsx');
 }
 
 /* ---------- contas do ponto: cópia exata de ponto/calc.js ---------- */
