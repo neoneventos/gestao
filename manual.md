@@ -143,6 +143,7 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 - Para corrigir um dia, clicar em Corrigir, mudar ou incluir o horário, ou marcar uma ocorrência (feriado, férias, atestado, falta), e escrever o motivo. O registro original do celular continua guardado e a correção fica no Registro de ações.
 - Aba "Folha para assinar": escolher o mês e a pessoa (ou todas) e clicar em Imprimir. Sai uma página A4 por pessoa, com espaço para assinatura.
 - Aba "Equipe e escala": cadastrar pessoas e senhas, montar a escala com rodízio de semanas e preencher os dados da escola que saem na folha. Quem esquecer a senha precisa de uma nova: o sistema não guarda a senha.
+- Cópia de segurança: uma planilha do Google ("Ponto Neon") copia os registros e as correções a cada hora, e uma vez por dia, entre 23h e meia-noite, um Excel atualizado vai para o OneDrive da escola. As duas são só para consulta: o que for mudado nelas não volta para o sistema, e as correções são feitas na página Ponto.
 
 ## Retorno da Secretaria (Gestão administrativa › Retorno da Secretaria)
 - Só aparece para o perfil Administrador (diretoria). Os outros perfis não veem nem o menu.
