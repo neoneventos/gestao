@@ -65,6 +65,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(["lucroMes", "atualizadoPor", "atualizadoEm"])
         && request.resource.data.lucroMes is number && request.resource.data.lucroMes >= 0 && request.resource.data.lucroMes <= 100000;
     }
+    // Ocupação das salas: a sincronização grava "salas"; ajustes e reservas são da diretoria.
+    match /salas/{id}          { allow read: if admin(); allow write: if false; }
+    match /salas_config/{id}   { allow read: if admin(); allow create, update: if admin() && assinada(); allow delete: if false; }
+    match /salas_reservas/{id} { allow read: if admin(); allow create, update: if admin() && assinada(); allow delete: if false; }
     match /config/{id}     { allow read: if logado() && !quiosque();         allow create, update: if edita("config") && assinada();     allow delete: if false; }
 
     // Dados do Emusys: só leitura. Quem grava é a sincronização (Apps Script da conta da escola).

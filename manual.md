@@ -135,6 +135,13 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 - O Modo Neon é só visual, inspirado na marca: fundo azul-noite, cartões com borda de luz e números finos. Não muda dados nem permissões.
 - A escolha fica guardada no computador de cada pessoa; o padrão é o claro. O Painel financeiro mantém o visual próprio.
 
+## Ocupação das salas
+- Só o perfil Administrador vê. Mostra os horários livres nas salas da sede (Estúdio e Salas 1, 2 e 3), com as aulas do Emusys lidas uma vez por dia, de manhã cedo.
+- Semana normal: a grade fixa das matrículas ativas, a ocupação de cada sala, os maiores espaços vazios e quanto renderia encher parte deles.
+- Por data: semana ou mês de verdade, com reposições, experimentais e canceladas. Clicar num horário mostra sala por sala.
+- Ajustes e reservas: horário de funcionamento, valor de um horário, meta e reservas. As reservas de horário do Emusys (ensaios, locações) não vêm sozinhas: precisam ser lançadas aqui.
+- O valor em dinheiro é uma estimativa, com um aluno por horário, antes de pagar professor e custos.
+
 ## Ponto
 - Só o perfil Administrador vê. É um controle interno de entrada e saída da recepção, em teste. Não é um ponto eletrônico homologado.
 - O registro é feito no celular da escola, no aplicativo Ponto Neon: a pessoa toca no nome, confere se é Entrada ou Saída e digita a senha dela. Sem internet, o registro fica salvo no celular e é enviado sozinho quando a internet voltar.
