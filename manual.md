@@ -108,6 +108,7 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 - Abas: Visão geral, Alunos (lista com busca e filtros), Professores (carga de cada um; para quem não é Administrador, a aba se chama Agenda e salas e mostra também as salas), Atenção (frequência baixa, faltas seguidas, não vai renovar, trancados), Aniversariantes e Revisar cadastro (data de nascimento vazia ou improvável).
 - Clicar num aluno abre a ficha lateral com cursos, horários, professor, sala e presença nas últimas aulas.
 - Frequência: usa as últimas 8 aulas com chamada, dentro de 56 dias. O Emusys marca "ausente" sozinho quando ninguém faz a chamada; por isso a ausência só conta como falta se o professor fez chamada naquele dia. Faltas justificadas e aulas canceladas não contam. "Pede atenção" é um sinal para conferir com o professor, não uma certeza.
+- Na aba Atenção, a coluna Contato da Secretaria mostra a situação do aluno na planilha de Retenção. "Falar primeiro" reúne quem está em risco de saída, sem contato no 2º semestre, aguardando retorno ou fora da lista; "Já contatados" reúne os demais. Para mudar a situação, atualize a planilha.
 
 ## Retenção 2026
 - Dashboard da planilha "Lista de Alunos - Retenção 2026" da Secretaria (OneDrive), lida a cada 10 minutos. Não altera a planilha.

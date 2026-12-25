@@ -322,8 +322,20 @@ async function painel(modo) {
 }
 
 /* ---------- Alunos e turmas ---------- */
+// Último contato da Secretaria com o aluno, pela planilha de Retenção (comparação pelo nome).
+// Fica com o semestre mais recente e, se houver mais de um curso, com a situação que mais pede ação.
+const ORDEM_CT = ['risco', 'sem_contato', 'fora', 'outro', 'aguardando', 'nao_precisa', 'saiu', 'feito'];
+function contatoDe(a) {
+  const l = ((S.ret || {}).linhas || []).filter(x => norm(x.nome) === norm(a.nome)); if (!l.length) return { cat: 'fora', rot: 'Não está na lista', cor: '#94A3B8', quando: '' };
+  const sm = Math.max(...l.map(x => x.sem)), x = l.filter(y => y.sem === sm).sort((p, q) => ORDEM_CT.indexOf(p.categoria) - ORDEM_CT.indexOf(q.categoria))[0], c = CAT[x.categoria];
+  // contato feito só no 1º semestre já é antigo: volta para a fila
+  if (sm === 1 && x.categoria === 'feito' && S.ret.linhas.some(y => y.sem === 2)) return { cat: 'outro', rot: 'Só no 1º semestre', cor: '#64748B', quando: x.ultimoContato || '' };
+  return { cat: x.categoria, rot: c ? c[0] : x.status || 'Outro', cor: c ? c[1] : '#94A3B8', quando: (x.ultimoContato || '') + (sm === 1 ? (x.ultimoContato ? ' · ' : '') + '1º semestre' : '') };
+}
+const faltaFalar = c => ['risco', 'sem_contato', 'fora', 'aguardando', 'outro'].includes(c.cat);
 async function alunos() {
   carregando(); try { await carregarAlunos(); } catch (e) { return erro(e); }
+  if (S.sub === 'atencao') try { await carregarRetencao(); } catch (e) { console.warn('retenção', e); }
   const A = S.alunos, at = ativos(); const rk = at.filter(risco); const rev = A.filter(a => a.revisarCadastro);
   const tabs = [['visao', 'Visão geral'], ['lista', 'Alunos'], ['agenda', isAdmin() ? 'Professores' : 'Agenda e salas'], ['atencao', 'Atenção', rk.length], ['aniv', 'Aniversariantes'], ['revisar', 'Revisar cadastro', rev.length]];
   let body = '';
@@ -364,7 +376,9 @@ async function alunos() {
   }
   if (S.sub === 'atencao') {
     const nr = at.filter(a => a.naoRenova); const tr = A.filter(a => a.status !== 'ativa').sort((a, b) => a.nome.localeCompare(b.nome));
-    body = `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Alunos que pedem atenção</h2><div class="r"><span class="src">frequência abaixo de 65% ou 3 faltas seguidas</span></div></div><div class="scroll"><table class="tb"><tr><th>Aluno</th><th>Curso</th><th>Professor</th><th>Últimas aulas</th><th>Frequência</th><th>Faltas seguidas</th></tr>${rk.sort((a, b) => (freq(a) || 0) - (freq(b) || 0)).map(a => `<tr class="cl flag" data-al="${a.id}"><td><b>${esc(a.nome)}</b></td><td>${esc(cursosAt(a).map(c => c.curso).join(', '))}</td><td>${esc([...new Set(cursosAt(a).map(c => c.professor))].join(', '))}</td><td>${fqHtml(a)}</td><td class="${(freq(a) || 0) < 50 ? 'bad' : 'warn'}"><b>${freq(a) == null ? '—' : freq(a) + '%'}</b></td><td>${faltasSeg(a) || '—'}</td></tr>`).join('') || `<tr><td colspan="6" class="empty">${temFaltas(at) ? 'Ninguém em alerta.' : 'Nenhuma falta lançada no Emusys nas últimas aulas. Sem isso, não dá para saber quem está faltando.'}</td></tr>`}</table></div><div class="pn-b" style="font-size:12px;color:var(--mute)">O Emusys marca "ausente" sozinho em aula sem chamada. Aqui a ausência só conta como falta se o professor fez chamada naquele dia; as justificadas não entram. Confirme com o professor antes de falar com a família. Participar de um evento costuma reengajar o aluno: vale o professor convidar.</div></div>
+    const temRet = ((S.ret || {}).linhas || []).length > 0, rc = rk.map(a => ({ a, c: contatoDe(a) })).sort((x, y) => ORDEM_CT.indexOf(x.c.cat) - ORDEM_CT.indexOf(y.c.cat) || (freq(x.a) || 0) - (freq(y.a) || 0));
+    const falar = rc.filter(x => faltaFalar(x.c)), fa = S.fAt || '', vis = !temRet || !fa ? rc : fa === 'falar' ? falar : rc.filter(x => !faltaFalar(x.c));
+    body = `<div class="pn" style="margin-bottom:16px"><div class="pn-h" style="flex-wrap:wrap"><h2>Alunos que pedem atenção</h2><span class="src">frequência abaixo de 65% ou 3 faltas seguidas</span>${temRet && rc.length ? `<div class="r"><div class="seg">${[['', 'Todos', rc.length], ['falar', 'Falar primeiro', falar.length], ['ok', 'Já contatados', rc.length - falar.length]].map(([k, l, n]) => `<button data-fat="${k}" class="${fa === k ? 'on' : ''}">${l} (${n})</button>`).join('')}</div></div>` : ''}</div><div class="scroll"><table class="tb"><tr><th>Aluno</th><th>Curso</th><th>Professor</th><th>Últimas aulas</th><th>Frequência</th><th>Faltas seguidas</th>${temRet ? '<th>Contato da Secretaria</th>' : ''}</tr>${vis.map(({ a, c }) => `<tr class="cl flag" data-al="${a.id}"><td><b>${esc(a.nome)}</b></td><td>${esc(cursosAt(a).map(c => c.curso).join(', '))}</td><td>${esc([...new Set(cursosAt(a).map(c => c.professor))].join(', '))}</td><td>${fqHtml(a)}</td><td class="${(freq(a) || 0) < 50 ? 'bad' : 'warn'}"><b>${freq(a) == null ? '—' : freq(a) + '%'}</b></td><td>${faltasSeg(a) || '—'}</td>${temRet ? `<td><span class="pill" style="background:${c.cor}22;color:${c.cor}">${esc(c.rot)}</span>${c.quando ? `<div style="font-size:11.5px;color:var(--mute);margin-top:3px">${esc(c.quando)}</div>` : ''}</td>` : ''}</tr>`).join('') || `<tr><td colspan="7" class="empty">${temFaltas(at) ? (rc.length ? 'Ninguém neste filtro.' : 'Ninguém em alerta.') : 'Nenhuma falta lançada no Emusys nas últimas aulas. Sem isso, não dá para saber quem está faltando.'}</td></tr>`}</table></div><div class="pn-b" style="font-size:12px;color:var(--mute)">O Emusys marca "ausente" sozinho em aula sem chamada. Aqui a ausência só conta como falta se o professor fez chamada naquele dia; as justificadas não entram. Confirme com o professor antes de falar com a família. ${temRet ? 'O contato vem da planilha de Retenção, comparado pelo nome: se a grafia for diferente, aparece "Não está na lista". ' : ''}Participar de um evento costuma reengajar o aluno: vale o professor convidar.</div></div>
     ${nr.length ? `<div class="pn" style="margin-bottom:16px"><div class="pn-h"><h2>Marcados como "não vai renovar"</h2></div><div class="scroll"><table class="tb"><tr><th>Aluno</th><th>Curso</th><th>Professor</th></tr>${nr.map(a => `<tr class="cl" data-al="${a.id}"><td><b>${esc(a.nome)}</b></td><td>${esc(cursosAt(a).map(c => c.curso).join(', '))}</td><td>${esc([...new Set(cursosAt(a).map(c => c.professor))].join(', '))}</td></tr>`).join('')}</table></div></div>` : ''}
     <div class="pn"><div class="pn-h"><h2>Trancados</h2><span class="pill np">${tr.length}</span></div><div class="scroll"><table class="tb"><tr><th>Aluno</th><th>Curso</th><th>Professor</th><th>Situação</th></tr>${tr.map(a => `<tr class="cl" data-al="${a.id}"><td><b>${esc(a.nome)}</b></td><td>${esc((a.cursos || []).map(c => c.curso).join(', '))}</td><td>${esc([...new Set((a.cursos || []).map(c => c.professor))].join(', '))}</td><td>${pillStatus(a.status)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nenhum trancado.</td></tr>'}</table></div></div>`;
   }
@@ -380,6 +394,7 @@ async function alunos() {
     `<div class="tabs">${tabs.map(([k, l, c]) => `<button data-as="${k}" class="${S.sub === k ? 'on' : ''}">${l}${c ? `<span class="c">${c}</span>` : ''}</button>`).join('')}</div>${body}`;
   M().querySelectorAll('[data-as]').forEach(b => b.onclick = () => { S.sub = b.dataset.as; render(); });
   M().querySelectorAll('[data-al]').forEach(r => r.onclick = () => gavetaAluno(r.dataset.al));
+  M().querySelectorAll('[data-fat]').forEach(b => b.onclick = () => { S.fAt = b.dataset.fat; render(); });
   if ($('#irSalas')) $('#irSalas').onclick = () => { S.page = 'salas'; render(); window.scrollTo(0, 0); };
   $('#recarregar').onclick = async () => { await carregarAlunos(true); render(); toast('Dados recarregados do banco'); };
   const aq = $('#alq'); if (aq) aq.oninput = () => { S.f.q = aq.value; const p = aq.selectionStart; render(); setTimeout(() => { const n = $('#alq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }); };
