@@ -224,7 +224,7 @@ const ativos = () => S.alunos.filter(a => a.status === 'ativa');
 const faixa = i => i == null ? 'Sem idade' : i < 12 ? 'Kids (até 11)' : i < 18 ? 'Teens (12 a 17)' : 'Adultos (18+)';
 const freq = a => { const r = (a.presencas || []).filter(x => x !== 'j'); return r.length ? Math.round(100 * r.filter(x => x === 'p').length / r.length) : null; };
 // Se o Emusys não trouxe nenhuma falta lançada, a frequência não quer dizer nada: melhor avisar do que mostrar 100%.
-const temFaltas = l => l.some(a => (a.presencas || []).some(x => x !== 'p'));
+const temFaltas = l => l.some(a => (a.presencas || []).some(x => x === 'f'));
 const faltasSeg = a => { let n = 0; const p = a.presencas || []; for (let k = p.length - 1; k >= 0 && p[k] === 'f'; k--) n++; return n; };
 const risco = a => a.status === 'ativa' && ((freq(a) != null && (a.presencas || []).length >= 3 && freq(a) < 65) || faltasSeg(a) >= 3);
 const fqHtml = a => (a.presencas || []).length ? `<span class="fq" title="Últimas aulas: verde presente, vermelho falta registrada, cinza justificada">${a.presencas.map(x => `<i style="background:${x === 'p' ? '#0E8A5F' : x === 'f' ? '#C0262D' : '#CBD0E0'}"></i>`).join('')}</span>` : '<span style="color:var(--mute)">—</span>';
