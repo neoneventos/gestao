@@ -62,6 +62,33 @@ function separaCurso_(nome) {
   return m ? { curso: m[1], local: m[2] === 'Neon' ? 'Neon' : 'Domicílio' } : { curso: nome || '', local: 'Neon' };
 }
 
+// Presenças por aluno. O Emusys deixa "ausente" quando ninguém faz a chamada e não diz qual é qual (registro_presenca vem vazio).
+// Por isso a ausência só vira falta quando há sinal de que o professor fez a chamada naquele dia: deu presença a alguém,
+// ou a presença dele próprio tem horário. Sem esse sinal, a aula não conta. Aulas de hoje também não.
+function presencas_(aulas, hoje) {
+  var dia = function (a) { return String(a.data_hora_inicio || '').slice(0, 10); }, chamada = {}, pres = {}, n = { presentes: 0, faltas: 0, justificadas: 0, semChamada: 0, soPeloProfessor: 0 };
+  var validas = aulas.filter(function (a) { return !a.cancelada && dia(a) && dia(a) < hoje; });
+  validas.forEach(function (a) {
+    var deu = (a.alunos || []).some(function (al) { return al.presenca === 'presente'; });
+    if (deu) (a.professores || []).forEach(function (p) { chamada[p.id + '|' + dia(a)] = true; });
+  });
+  validas.sort(function (a, b) { return String(a.data_hora_inicio).localeCompare(String(b.data_hora_inicio)); }).forEach(function (a) {
+    var peloDia = (a.professores || []).some(function (p) { return chamada[p.id + '|' + dia(a)]; }), peloProf = (a.professores || []).some(function (p) { return p.presenca === 'presente' && p.horario_presenca; });
+    (a.alunos || []).forEach(function (al) {
+      var v = null;
+      if (al.presenca === 'presente') { v = 'p'; n.presentes++; }
+      else if (al.presenca === 'ausente') {
+        if (a.justificada) { v = 'j'; n.justificadas++; }
+        else if (peloDia || peloProf) { v = 'f'; n.faltas++; if (!peloDia) n.soPeloProfessor++; }
+        else n.semChamada++;
+      }
+      if (!v) return;
+      var l = pres[al.id_aluno] || []; l.push(v); pres[al.id_aluno] = l.slice(-8);
+    });
+  });
+  return { pres: pres, n: n };
+}
+
 // Sincronização completa. Rode pelo editor ou deixe o agendamento diário fazer.
 function sincronizar() {
   var t0 = Date.now();
@@ -73,19 +100,7 @@ function sincronizar() {
   if (aul.erro) throw new Error('Emusys (aulas): ' + JSON.stringify(aul.erro));
   var prof = get_('professores', {}), sal = get_('salas', {});
 
-  // presenças por aluno (só faltas registradas contam)
-  var pres = {};
-  aul.itens.filter(function (a) { return !a.cancelada; })
-    .sort(function (a, b) { return String(a.data_hora_inicio).localeCompare(String(b.data_hora_inicio)); })
-    .forEach(function (a) {
-      (a.alunos || []).forEach(function (al) {
-        var v = null;
-        if (al.presenca === 'presente') v = 'p';
-        else if (al.presenca === 'ausente' && al.registro_presenca === 'registrado') v = a.justificada ? 'j' : 'f';
-        if (!v) return;
-        var l = pres[al.id_aluno] || []; l.push(v); pres[al.id_aluno] = l.slice(-8);
-      });
-    });
+  var P = presencas_(aul.itens, Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd')), pres = P.pres;
 
   // agrupa matrículas por aluno
   var porAluno = {};
@@ -131,6 +146,7 @@ function sincronizar() {
     { update: { name: docNome_('auditoria', 'sync_' + Date.now()), fields: campos_fs_({ em: new Date(), por: 'sistema', modulo: 'alunos', acao: 'Sincronizou com o Emusys', item: nA + ' alunos, ' + meta.matriculas + ' matrículas', de: '', para: meta.segundos + ' s' }) } }
   ]);
   Logger.log('Sincronizado: ' + JSON.stringify(meta));
+  Logger.log('Presenças em 56 dias: ' + P.n.presentes + ' presentes, ' + P.n.faltas + ' faltas (' + P.n.soPeloProfessor + ' só pelo horário do professor), ' + P.n.justificadas + ' justificadas, ' + P.n.semChamada + ' ausentes sem sinal de chamada, que não contam.');
   return meta;
 }
 
