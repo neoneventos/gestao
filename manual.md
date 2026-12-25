@@ -105,7 +105,7 @@ Atualiza sozinha e avisa antes de algo estourar. Clicar num alerta leva ao lugar
 
 ## Alunos e turmas
 - Dados vêm do Emusys, só leitura. A sincronização roda de hora em hora. Para mudar dados de um aluno, use o Emusys.
-- Abas: Visão geral, Alunos (lista com busca e filtros), Agenda e salas (ocupação das salas e carga dos professores), Atenção (frequência baixa, faltas seguidas, não vai renovar, trancados), Aniversariantes e Revisar cadastro (data de nascimento vazia ou improvável).
+- Abas: Visão geral, Alunos (lista com busca e filtros), Professores (carga de cada um; para quem não é Administrador, a aba se chama Agenda e salas e mostra também as salas), Atenção (frequência baixa, faltas seguidas, não vai renovar, trancados), Aniversariantes e Revisar cadastro (data de nascimento vazia ou improvável).
 - Clicar num aluno abre a ficha lateral com cursos, horários, professor, sala e presença nas últimas aulas.
 
 ## Retenção 2026
